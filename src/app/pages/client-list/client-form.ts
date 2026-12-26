@@ -131,11 +131,11 @@ export const FORM_STYLES = `
                 <div class="grid grid-cols-12 gap-4">
                     <div class="field col-span-12 md:col-span-6">
                         <label for="default_km_price">Precio por km</label>
-                        <p-inputNumber inputId="default_km_price" [(ngModel)]="client.default_km_price" mode="currency" currency="USD" locale="en-US" styleClass="w-full" />
+                        <p-inputNumber inputId="default_km_price" [(ngModel)]="client.default_km_price" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" />
                     </div>
                     <div class="field col-span-12 md:col-span-6">
                         <label for="default_extra_km_price">Precio por km extra</label>
-                        <p-inputNumber inputId="default_extra_km_price" [(ngModel)]="client.default_extra_km_price" mode="currency" currency="USD" locale="en-US" styleClass="w-full" />
+                        <p-inputNumber inputId="default_extra_km_price" [(ngModel)]="client.default_extra_km_price" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" />
                     </div>
                 </div>
             </section>

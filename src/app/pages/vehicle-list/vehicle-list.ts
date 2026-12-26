@@ -90,7 +90,7 @@ import { AuthService } from '../../service/auth.service';
                             <div class="grid grid-cols-12 gap-x-4 gap-y-4">
                                 <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                     <label for="purchasePrice">Precio de compra</label>
-                                    <p-inputnumber inputId="purchasePrice" [(ngModel)]="vehicle.purchase_price" mode="currency" currency="USD" locale="en-US" [min]="0" styleClass="w-full"></p-inputnumber>
+                                    <p-inputnumber inputId="purchasePrice" [(ngModel)]="vehicle.purchase_price" mode="currency" currency="ARS" locale="es-AR" [min]="0" styleClass="w-full"></p-inputnumber>
                                 </div>
                                 <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                     <label for="purchaseDate">Fecha de compra</label>

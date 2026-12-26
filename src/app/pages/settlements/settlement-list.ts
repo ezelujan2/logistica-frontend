@@ -17,6 +17,7 @@ import { DividerModule } from 'primeng/divider';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
+import { MoneyPipe, settlementTotal } from '../../service/money.pipe';
 import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, labelOf, optionsOf } from '../../service/labels';
 
 @Component({
@@ -48,7 +49,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                             <td>{{ settlement.createdAt | date:'dd/MM/yyyy' }}</td>
                             <td>{{ settlement.driver?.name }}</td>
                             <td>{{ settlement.startDate | date:'dd/MM' }} - {{ settlement.endDate | date:'dd/MM' }}</td>
-                            <td class="font-bold">{{ settlement.totalAmount | currency:'USD' }}</td>
+                            <td class="font-bold">{{ settlementTotal(settlement) }}</td>
                             <td>
                                 <p-tag [value]="settlementStatusLabel(settlement.status)" severity="success"></p-tag>
                             </td>
@@ -117,7 +118,8 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                                       <td class="font-bold text-green-600">
                                           <!-- Assuming we saved driver amount in service.driver_amount or calculate it -->
                                           <!-- Backend returns driver_amount field -->
-                                          {{ (service.driver_amount || 0) | currency:'USD' }}
+                                          {{ (service.driver_amount || 0) | money: service.currency }}
+                                          <div *ngIf="service.secondDriverId" class="text-xs font-normal text-muted-color">Fue con otro chofer: es su parte</div>
                                       </td>
                                   </tr>
                               </ng-template>
@@ -142,7 +144,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                                       </td>
                                       <td>{{ advance.date | date:'dd/MM/yy' }}</td>
                                       <td>{{ advance.description }}</td>
-                                      <td class="font-bold text-red-600">- {{ advance.amount | currency:'USD' }}</td>
+                                      <td class="font-bold text-red-600">- {{ advance.amount | currency:'ARS' }}</td>
                                   </tr>
                               </ng-template>
                           </p-table>
@@ -169,7 +171,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                                       <td>{{ expense.date | date:'dd/MM/yy' }}</td>
                                       <td><p-tag [value]="expenseTypeLabel(expense.type)" severity="warn"></p-tag></td>
                                       <td>{{ expense.description }}</td>
-                                      <td class="font-bold text-green-600">+ {{ expense.amount | currency:'USD' }}</td>
+                                      <td class="font-bold text-green-600">+ {{ expense.amount | currency:'ARS' }}</td>
                                   </tr>
                               </ng-template>
                           </p-table>
@@ -213,7 +215,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                                       <td><p-tag [value]="expenseTypeLabel(expense.type)" severity="info"></p-tag></td>
                                       <td>{{ expense.description }}</td>
                                       <td class="font-bold text-green-600">
-                                          + {{ expense.amount | currency:'USD' }}
+                                          + {{ expense.amount | currency:'ARS' }}
                                       </td>
                                       <td *ngIf="viewMode === 'CREATE'">
                                            <p-button icon="pi pi-times" [text]="true" severity="danger" (click)="removeExpense(expense)"></p-button>
@@ -243,11 +245,13 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                       <!-- Summary -->
                       <div class="flex justify-end p-4 bg-gray-50 dark:bg-surface-800 rounded-xl">
                            <div class="text-right">
-                                <div class="text-gray-600 dark:text-gray-400">Total Servicios: {{ totalServices | currency:'USD' }}</div>
-                                <div *ngIf="totalExpenses > 0" class="text-green-600 dark:text-green-400">Gastos a Reembolsar (Agregados): + {{ totalExpenses | currency:'USD' }}</div>
-                                <div *ngIf="totalDriverExpenses > 0" class="text-green-600 dark:text-green-400">Gastos a Reembolsar (Pendientes): + {{ totalDriverExpenses | currency:'USD' }}</div>
-                                <div class="text-red-500 dark:text-red-400">Total Adelantos: - {{ totalAdvances | currency:'USD' }}</div>
-                                <div class="text-2xl font-bold mt-2 text-gray-800 dark:text-white">A Pagar: {{ finalTotal | currency:'USD' }}</div>
+                                <div class="text-gray-600 dark:text-gray-400">Total Servicios: {{ totalServices | money }}</div>
+                                <div *ngIf="totalUsd > 0" class="text-gray-600 dark:text-gray-400">Total Servicios en USD: {{ totalUsd | money: 'USD' }}</div>
+                                <div *ngIf="totalExpenses > 0" class="text-green-600 dark:text-green-400">Gastos a Reembolsar (Agregados): + {{ totalExpenses | currency:'ARS' }}</div>
+                                <div *ngIf="totalDriverExpenses > 0" class="text-green-600 dark:text-green-400">Gastos a Reembolsar (Pendientes): + {{ totalDriverExpenses | currency:'ARS' }}</div>
+                                <div class="text-red-500 dark:text-red-400">Total Adelantos: - {{ totalAdvances | currency:'ARS' }}</div>
+                                <div class="text-2xl font-bold mt-2 text-gray-800 dark:text-white">A Pagar: {{ finalTotal | money }}</div>
+                                <div *ngIf="totalUsd > 0" class="text-2xl font-bold text-gray-800 dark:text-white">y {{ totalUsd | money: 'USD' }}</div>
                            </div>
                       </div>
 
@@ -268,7 +272,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
         </div>
     `,
     standalone: true,
-    imports: [CommonModule, TableModule, ButtonModule, DialogModule, FormsModule, SelectModule, DatePickerModule, ToastModule, TagModule, PanelModule, DividerModule, CheckboxModule, InputTextModule, TooltipModule],
+    imports: [CommonModule, TableModule, ButtonModule, DialogModule, FormsModule, SelectModule, DatePickerModule, ToastModule, TagModule, PanelModule, DividerModule, CheckboxModule, InputTextModule, TooltipModule, MoneyPipe],
     providers: [MessageService, SettlementService, DriverService]
 })
 export class SettlementList implements OnInit {
@@ -298,6 +302,9 @@ export class SettlementList implements OnInit {
 
     // Calculated Totals
     totalServices: number = 0;
+    /** Lo que cobra en dólares: va aparte, no se suma a los pesos. */
+    totalUsd: number = 0;
+    settlementTotal = settlementTotal;
     totalAdvances: number = 0;
     totalExpenses: number = 0;
     totalDriverExpenses: number = 0;
@@ -446,13 +453,11 @@ export class SettlementList implements OnInit {
                 this.pendingServices = data.services.map((s: any) => ({ ...s, selected: true })); // Auto-select all
                 this.pendingAdvances = data.advances.map((a: any) => ({ ...a, selected: true }));
                 this.pendingExpenses = data.expenses.map((e: any) => ({ ...e, selected: true }));
-                
                 this.selectAllServices = true;
                 this.selectAllAdvances = true;
                 this.selectAllExpenses = true;
-                
-                this.pendingItemsLoaded = true;
                 this.calculateTotal();
+                this.pendingItemsLoaded = true;
                 this.loading = false;
             },
             error: () => {
@@ -474,8 +479,12 @@ export class SettlementList implements OnInit {
     }
 
     calculateTotal() {
+        this.totalUsd = this.pendingServices
+            .filter(s => s.selected && s.currency === 'USD')
+            .reduce((sum, s) => sum + Number(s.driver_amount || 0), 0);
+
         this.totalServices = this.pendingServices
-            .filter(s => s.selected)
+            .filter(s => s.selected && s.currency !== 'USD')
             .reduce((sum, s) => sum + Number(s.driver_amount || 0), 0);
 
         this.totalAdvances = this.pendingAdvances
@@ -524,6 +533,7 @@ export class SettlementList implements OnInit {
 
     resetTotals() {
         this.totalServices = 0;
+        this.totalUsd = 0;
         this.totalAdvances = 0;
         this.totalExpenses = 0;
         this.totalDriverExpenses = 0;
@@ -587,7 +597,8 @@ export class SettlementList implements OnInit {
         this.viewMode = 'DETAILS';
 
         // Calculate totals for display
-        this.totalServices = settlement.services.reduce((sum: number, s: any) => sum + Number(s.driver_amount || 0), 0);
+        this.totalServices = settlement.services.filter((s: any) => s.currency !== 'USD').reduce((sum: number, s: any) => sum + Number(s.driver_amount || 0), 0);
+        this.totalUsd = Number(settlement.usd_total || 0);
         this.totalAdvances = settlement.advances.reduce((sum: number, a: any) => sum + Number(a.amount || 0), 0);
 
         const expenses = settlement.expenses || [];

@@ -71,11 +71,27 @@ export interface Service {
   serviceGroupId?: number;
   serviceGroup?: any; // Add typing later if needed
 
+  /** 'USD': montos cerrados en usd_amount y usd_driver_amount; los de pesos van en 0. */
+  currency?: 'ARS' | 'USD';
+  usd_amount?: number;
+  usd_driver_amount?: number;
+  /** El pago a choferes guardado es la suma de los dos; este es el del segundo. */
+  secondDriverId?: number | null;
+  second_driver_amount?: number;
+  secondSettlementId?: number | null;
+  /** La parte de otro cliente de ese servicio: paga una parte, sin km, chofer ni auto. */
+  linkedToId?: number | null;
+  linkedServices?: { id: number; status: string; currency: string; total_amount: number; usd_amount: number; client_share_percentage: number; clients: { id: number; name: string }[] }[];
+  client_share_percentage?: number;
+
   invoiceId?: number;
   invoice?: { id: number; invoiceNumber: string; status?: string };
   invoiceNumber?: string; // Flattened for display/filtering
 
   clientNames?: string;
+  /** Los otros clientes que pagan el viaje, y cuántos pagan en total (para la tabla). */
+  linkedNames?: string;
+  payers?: number;
   driverNames?: string;
   isVatExempt?: boolean;
   /** Al guardar, recalcular el IVA incluido con la condición actual del cliente. */

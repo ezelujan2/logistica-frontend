@@ -33,13 +33,16 @@ export interface DriverSummary {
     trips: number;
     km: number;
     earnings: number;
+    /** En dólares, aparte: no están en earnings. */
+    earningsUsd: number;
     monthly: { month: number; trips: number; earnings: number }[];
     topClients: { id: number; name: string; trips: number }[];
     toSettle: { count: number; amount: number };
+    toSettleUsd: { count: number; amount: number };
     pendingAdvances: { count: number; amount: number };
     firstServiceDate: string | null;
     lastServiceDate: string | null;
-    lastSettlement: { id: number; code: string; createdAt: string; totalAmount: number; status: string } | null;
+    lastSettlement: { id: number; code: string; createdAt: string; totalAmount: number; usd_total: number; status: string } | null;
 }
 
 @Injectable({

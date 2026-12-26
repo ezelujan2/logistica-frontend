@@ -115,12 +115,14 @@ Un servicio se carga desde cualquier lista de Servicios con "Nuevo Servicio". El
 2. Completá "Fecha Inicio" y "Fecha Fin".
 3. Elegí el "Tipo de Servicio" y el "Tipo de Facturación": factura A, monotributo o informal (sin factura).
 4. En "Tarifa a Aplicar" elegí la tarifa: carga los precios por km y por hora del cliente y del chofer. Podés ajustarlos a mano en "Precios Cliente" y "Precios Chofer".
-5. Elegí el cliente en "Clientes", el chofer en "Choferes" (uno solo por servicio) y el auto en "Autos". Si el auto o el chofer no están disponibles en ese horario (taller, un día que el chofer no puede, un documento vencido), aparece un aviso amarillo debajo; podés guardar igual (sección 13).
+5. Elegí el cliente en "Clientes", el chofer en "Chofer" (si van dos, sección "Dos choferes") y el auto en "Autos". Si el auto o el chofer no están disponibles en ese horario (taller, un día que el chofer no puede, un documento vencido), aparece un aviso amarillo debajo; podés guardar igual (sección 13).
 6. Completá "Origen" y "Destino". Si el cliente pidió un tipo de auto, indicalo en "Tipo de Vehículo (para Voucher)".
 7. Cargá "KM Recorridos", "KM Extra (Cliente)" y "Horas de Espera". Si a partir de la sexta hora de espera se cobra doble, marcá "¿Recargo 5+ Hs? (Vale doble)".
 8. Revisá el IVA en "% de IVA a aplicar": los servicios nuevos arrancan en 10,5%; cambialo a 21% si corresponde. Marcá "¿Es IVA Exento?" si el servicio no lleva IVA. Si hay descuento, cargalo en "Descuento (%)".
 9. Agregá "Detalles Adicionales" y, si querés que el cliente las vea en el reporte, notas en "Comentarios (Visibles en el Reporte PDF)".
 10. Tocá "Guardar".
+
+Los importes y precios se escriben como acá: punto para los miles y coma para los decimales ($ 1.234,56). El punto del teclado numérico escribe la coma solo.
 
 ### Tipos de servicio
 
@@ -139,6 +141,34 @@ El resumen del formulario muestra el neto, el IVA y el total al cliente, y el mo
 
 Para trabajos con precio cerrado, elegí el tipo "Otro": en lugar de km y horas se cargan "Monto Final Acordado (Cliente)" y "Monto Final (Chofer)", que son montos fijos.
 
+### Servicios en dólares
+
+En "Moneda" elegí "Dólares (USD)". En lugar de la tarifa aparecen dos montos cerrados: "Paga el cliente" y "Cobra el chofer". Los km se pueden cargar, pero no cambian el precio.
+
+- No se facturan: el reporte sale en USD y el servicio pasa a Pendiente Pago.
+- No suman en Estadísticas. Se ven aparte, en la línea "En dólares" (sección 14).
+- Los gastos y los reintegros siguen siendo en pesos. En el reporte, los reintegros salen en un total aparte.
+- Si el cliente paga en pesos, cargá el servicio en pesos.
+- La moneda no se puede cambiar cuando el servicio ya está en un reporte, una liquidación o una factura, o si el viaje lo pagan varios clientes.
+
+### Dos choferes
+
+Tocá "+ Segundo chofer", al lado de Chofer, y elegilo. En "Cobra el segundo chofer" poné su monto; si lo dejás vacío, cobra lo mismo que el primero. El servicio aparece en lo pendiente de los dos y cada uno lo cobra en su propia liquidación. Un chofer que ya está en una liquidación no se puede cambiar hasta sacarlo de ahí.
+
+### Varios clientes en el mismo viaje
+
+Cargá el viaje una sola vez, con el cliente principal, y tocá "+ Otro cliente", al lado de Clientes. Con "Agregar otro cliente" sumás los que hagan falta. Elegí cada cliente y cómo paga:
+
+- **Porcentaje:** el precio del viaje se reparte. Con 40%, ese cliente paga el 40% y el principal el 60%. "Partes iguales" lo divide entre todos.
+- **Monto:** ese cliente paga ese monto, aparte de lo que paga el principal.
+
+Abajo se ve cuánto paga cada uno. Al guardar se crea un servicio para cada cliente, con su total, su reporte y su factura. En la tabla, la columna Tipo muestra "Viaje #" con el número del principal; si lo tocás, se abre. La fecha, el recorrido, los km, el chofer y el auto están en el servicio principal; si cambian ahí, la fecha y el recorrido cambian en todos. En el calendario se ve un solo viaje, con todos los clientes.
+
+- **Estados:** cuando el principal pasa de Creado a Pendiente, pasan todos. Desde Pendiente, cada uno avanza por su lado, porque se cobran por separado.
+- **Cancelar:** si cancelás el principal, se cancelan los que estén en Creado o Pendiente; si lo reactivás, vuelven. Los que ya avanzaron no cambian: revisalos a mano. Cancelar el de un solo cliente no cambia lo que pagan los demás.
+- **Precio:** si está repartido por porcentaje, se cambia en el principal y se recalculan todos. Si uno ya está facturado o pagado, no se puede cambiar.
+- **Sacar a un cliente:** borrá su servicio. Si pagaba un porcentaje, su parte vuelve al principal.
+
 ### Estado inicial
 
 Si falta algún dato obligatorio (cliente, fechas, origen, destino, chofer, auto o un total mayor que cero), el servicio queda en Creado. Al completarlo pasa solo a Pendiente.
@@ -154,6 +184,7 @@ Si falta algún dato obligatorio (cliente, fechas, origen, destino, chofer, auto
 - **"Agregar Reembolso":** gastos que se le recobran al cliente, con foto o PDF en "Evidencias (Opcional)".
 - **"Agregar Pendiente":** tareas para recordar (por ejemplo, confirmar el horario con el pasajero). Con "Avisar día antes / mismo día" el sistema envía un recordatorio por correo.
 - **"Generar Encuesta":** crea el enlace de la encuesta de satisfacción del servicio (sección 16).
+- **"Historial"** (sólo ADMIN): la historia completa del servicio. También sirve al abrirlo desde el calendario.
 - **Servicio facturado:** no se pueden cambiar sus importes (km, horas, precios del cliente, descuento, IVA), el cliente ni el tipo de facturación; el formulario los muestra trabados. Lo del chofer, los horarios y las notas sí. Si hay que corregirlo, se anula la factura con una nota de crédito.
 - **Servicio ya pagado al chofer** (su liquidación está pagada): se puede editar, por ejemplo la tarifa del cliente, pero lo que se le pagó al chofer queda como estaba, y sus gastos no se pueden cambiar ni quitar.
 - **IVA:** el servicio se ve como se guardó. Si después cambió la condición frente al IVA del cliente, aparece un aviso naranja con el botón "Aplicar la condición actual del cliente"; el total no cambia, sólo si el IVA va aparte o incluido. Los servicios de antes de octubre de 2026 quedan como se cobraron.
@@ -232,6 +263,7 @@ Después de armarlo, los servicios a facturar pasan a A Facturar y los informale
 ### El sistema no deja armar el reporte si…
 
 - Hay servicios de distintos clientes.
+- Hay servicios en pesos y en dólares: va un reporte para cada moneda.
 - Algún servicio ya está en otro reporte.
 - Algún servicio está pagado, cancelado o todavía en Creado.
 
@@ -349,6 +381,7 @@ Las facturas de antes de octubre de 2026 se hicieron a título personal y quedan
 ### Atención
 
 - Un servicio que ya tiene factura no se puede volver a facturar.
+- Si dos personas facturan los mismos servicios al mismo tiempo, sale una sola factura: a la segunda le aparece "Estos servicios se acaban de facturar en…" y no se emite nada en ARCA. Actualizá la pantalla para verla.
 - Si editás los importes de un servicio ya facturado, la factura no se actualiza: corregila con una nota de crédito o débito, o avisá al administrador si es una registrada a mano.
 - Las facturas deben guardarse en las carpetas compartidas de la empresa.
 
@@ -406,7 +439,7 @@ Estos son los tipos que se pueden elegir en el campo "Tipo":
 | Cocheras | Guarda mensual de unidades o estacionamiento en un viaje. | Auto; servicio si fue durante un viaje |
 | Movilidad | Traslados del personal fuera de la flota (taxi, remis, colectivo). | Servicio |
 | Mantenimiento web | Hosting, dominio y mantenimiento de la web y el sistema. | Empresa |
-| IVA | Pago de IVA. | Empresa |
+| IVA | Pago de IVA. Cargalo con la fecha en que lo pagaste: cuenta para el mes anterior (sección 14). | Empresa |
 | Ganancias | Impuesto a las ganancias. | Empresa |
 | Sueldos | Sueldos y cargas sociales. | Administrativo (el del conductor es en la creación del servicio) |
 | Otros (extraordinario) | Gastos puntuales que no entran en ningún otro tipo. Explicalos en "Descripción". | Según corresponda |
@@ -459,6 +492,8 @@ La liquidación calcula cuánto se le paga a un chofer: sus viajes, menos los ad
 4. Si hace falta, agregá un gasto puntual en "Gastos (A Reembolsar)" con "Agregar".
 5. Revisá el total y escribí las "Observaciones (Para el reporte)" si las hay.
 6. Tocá "Generar Liquidación". Recibe un código (LIQ-fecha-número).
+
+Si el chofer tiene servicios en dólares, van en la misma liquidación, con su propio total: "A Pagar" muestra los pesos y, aparte, los dólares. No se suman entre sí. Los adelantos y los gastos se descuentan o suman sólo en los pesos. Si en un viaje fueron dos choferes, cada uno ve sólo su parte.
 
 ### Después de generarla
 
@@ -630,7 +665,7 @@ La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánt
 | Bloque | Qué muestra |
 | --- | --- |
 | Ganancias, Gastos Totales, Ganancia Neta, Margen de Ganancia | Resultado del período, después de pagar choferes y gastos |
-| Impuestos (IVA) | IVA facturado en el período |
+| Impuestos (IVA) | El IVA que se resta de la Ganancia Neta: lo pagado o, si falta cargar el pago, una estimación |
 | Dinero en la Calle / Atención: Cuentas por Cobrar | Lo facturado que todavía no se cobró |
 | Facturación por KM y Costo Operativo por KM | Cuánto entra y cuánto cuesta cada kilómetro |
 | Top Clientes | Clientes que más facturan |
@@ -638,6 +673,7 @@ La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánt
 | Ranking Vehículos | Rentabilidad de cada auto |
 | Tipos de Servicio | Distribución por tipo |
 | Resumen de Gastos | Gastos por tipo |
+| En dólares | Sólo si hubo servicios en USD: lo cobrado, lo pendiente de cobro y lo que va a los choferes. No suma en ningún otro número |
 | Kilómetros por mes | Los km de cada mes del año elegido al lado de los del año anterior, con los mismos filtros. Arriba dice cuántos km van en el año contra los mismos meses del año pasado; al pasar el mouse por un mes, la diferencia de ese mes. "Ver tabla" muestra los números |
 
 ### Más detalle
@@ -649,6 +685,8 @@ La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánt
 
 - El margen de un servicio es su total menos el pago al chofer menos sus gastos.
 - Los servicios cancelados no se cuentan.
+- **IVA:** desde octubre de 2026 se resta lo que pagaste, cargado como gasto tipo "IVA". Cada pago cuenta para el mes anterior: el que hacés en noviembre es el de octubre. Mientras no lo cargues, se estima con el IVA facturado. Esos pagos no aparecen en Gastos Totales. Si filtrás por auto o tipo de servicio, es siempre una estimación.
+- Un viaje con varios clientes suma lo que pagan todos, pero cuenta como un viaje y sus km una sola vez. En la ficha de los otros clientes no aparecen costos: el chofer y los gastos están en el principal.
 - Un viaje del último día del mes después de las 21 h puede aparecer en el mes siguiente, porque el sistema agrupa los meses en hora UTC.
 
 Para preguntas que estas pantallas no responden, usá el asistente de IA (sección 15).
@@ -842,7 +880,7 @@ El historial se arma con lo que se guarda una vez por hora desde la versión 2.2
 | "No tenés permisos para forzar un cambio de estado" | Quisiste saltear un paso. El mensaje dice cuál corresponde; si hay que corregir el estado, pedíselo a un ADMIN |
 | No aparece el botón "Pagado" en el reporte | El reporte todavía no está en Pendiente Pago: facturalo o tocá "Pendiente Pago" primero |
 | "No se puede armar el reporte" | Revisá que todos los servicios sean del mismo cliente, no estén en otro reporte y no estén pagados, cancelados ni en Creado |
-| "Un servicio puede tener un solo chofer" | Dejá un único chofer; si fueron dos, cargá un servicio para cada uno |
+| Fueron dos choferes o pagan varios clientes | Se carga en un solo servicio: "+ Segundo chofer" o "+ Otro cliente" (sección 4) |
 | El servicio queda en Creado | Falta un dato obligatorio: cliente, fechas, origen, destino, chofer, auto o un total mayor que cero |
 | Edité un servicio ya facturado | La factura registrada no cambia: avisá al administrador |
 | "Hay servicios que ya están facturados" | Esos servicios ya tienen factura; para cambiarles el número usá el lápiz del número de factura |

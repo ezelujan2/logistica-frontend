@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { MoneyPipe } from '../../service/money.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChartModule } from 'primeng/chart';
@@ -22,7 +23,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
 @Component({
   selector: 'app-statistics',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChartModule, TableModule, CardModule, DividerModule, SelectButtonModule, SelectModule, MultiSelectModule, TooltipModule, TagModule, ButtonModule, ToastModule, DialogModule],
+  imports: [MoneyPipe, CommonModule, FormsModule, ChartModule, TableModule, CardModule, DividerModule, SelectButtonModule, SelectModule, MultiSelectModule, TooltipModule, TagModule, ButtonModule, ToastModule, DialogModule],
   providers: [MessageService],
   template: `
     <div class="p-4 flex flex-col gap-6 animate-fadein">
@@ -33,7 +34,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
             <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
                 <span class="text-sm text-gray-500">
                     {{ detalleFilas.length }} registros · sumando
-                    <strong class="text-gray-800 dark:text-white">{{ detalleSuma | currency:'USD' }}</strong>
+                    <strong class="text-gray-800 dark:text-white">{{ detalleSuma | currency:'ARS' }}</strong>
                 </span>
                 <p-button label="Excel" icon="pi pi-file-excel" severity="success" [outlined]="true" size="small"
                           [disabled]="detalleFilas.length === 0" (click)="exportarDetalle()"></p-button>
@@ -54,7 +55,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <tr>
                         <td *ngFor="let c of detalleColumnas" [class.text-right]="c.tipo === 'money' || c.tipo === 'num'">
                             <ng-container [ngSwitch]="c.tipo">
-                                <span *ngSwitchCase="'money'">{{ fila[c.campo] | currency:'USD' }}</span>
+                                <span *ngSwitchCase="'money'">{{ fila[c.campo] | currency:'ARS' }}</span>
                                 <span *ngSwitchCase="'date'">{{ fila[c.campo] | date:'dd/MM/yyyy' }}</span>
                                 <span *ngSwitchCase="'num'">{{ fila[c.campo] | number:'1.0-0' }}</span>
                                 <span *ngSwitchDefault>{{ fila[c.campo] }}</span>
@@ -149,8 +150,16 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                 </div>
             </div>
             <div class="mt-4 md:mt-0 bg-white dark:bg-surface-800 px-4 py-2 rounded-lg shadow-sm font-bold text-xl text-orange-600 border border-orange-100 dark:border-surface-700">
-                {{ receivablesStats.totalPendingAmount | currency:'USD' }}
+                {{ receivablesStats.totalPendingAmount | currency:'ARS' }}
             </div>
+        </div>
+
+        <!-- Servicios en dólares: aparte, no suman en ningún número de abajo -->
+        <div *ngIf="generalStats?.usd?.count" class="flex flex-col md:flex-row md:items-center gap-2 md:gap-6 p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900">
+            <span class="font-semibold">En dólares <span class="font-normal text-muted-color">({{ generalStats.usd.count }} servicios, no suman en los números en pesos)</span></span>
+            <span>Cobrado: <b>{{ generalStats.usd.collected | money: 'USD' }}</b></span>
+            <span>Pendiente de cobro: <b>{{ generalStats.usd.pending | money: 'USD' }}</b></span>
+            <span>A choferes: <b>{{ generalStats.usd.drivers | money: 'USD' }}</b></span>
         </div>
 
         <!-- KPI Cards -->
@@ -163,7 +172,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Total Ganancias</span>
                     <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Suma de todos los montos cobrados a los clientes (Facturación Bruta)." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-gray-800 dark:text-white">{{ generalStats?.totalRevenue | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-gray-800 dark:text-white">{{ generalStats?.totalRevenue | currency:'ARS' }}</span>
                 <span class="text-xs text-green-500 mt-2 font-medium"> <i class="pi pi-arrow-up"></i> Ingresos Brutos</span>
             </div>
 
@@ -173,9 +182,9 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                 </div>
                 <div class="flex items-center gap-2 mb-1">
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Gastos Totales</span>
-                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Suma del pago a choferes + combustible, peajes, comidas y viáticos. (Total de Egresos)." tooltipPosition="top"></i>
+                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Suma del pago a choferes + combustible, peajes, comidas y viáticos. (Total de Egresos). Los pagos de IVA desde octubre 2026 van en la tarjeta Impuestos (IVA)." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-red-600 dark:text-red-400">{{ generalStats?.totalExpenses | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-red-600 dark:text-red-400">{{ generalStats?.totalExpenses | currency:'ARS' }}</span>
                 <span class="text-xs text-gray-500 mt-2">Gastos operativos + Combustible</span>
             </div>
 
@@ -185,9 +194,9 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                 </div>
                 <div class="flex items-center gap-2 mb-1">
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Ganancia Neta</span>
-                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Total Facturado - (Suma de Todos los Gastos)." tooltipPosition="top"></i>
+                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Total facturado, menos todos los gastos, menos el IVA." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-green-600 dark:text-green-400">{{ generalStats?.totalProfit | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-green-600 dark:text-green-400">{{ generalStats?.totalProfit | currency:'ARS' }}</span>
                 <span class="text-xs text-gray-500 mt-2">Despúes de gastos chofer y operacionales</span>
             </div>
 
@@ -212,11 +221,11 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Dinero en la Calle</span>
                     <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Monto total adeudado por los clientes (Cuentas por Cobrar)." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-cyan-600 dark:text-cyan-400">{{ receivablesStats?.totalPendingAmount || 0 | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-cyan-600 dark:text-cyan-400">{{ receivablesStats?.totalPendingAmount || 0 | currency:'ARS' }}</span>
                 <span class="text-xs text-gray-500 mt-2">{{ receivablesStats?.pendingCount || 0 }} servicios facturados esperando pago</span>
                 <span *ngIf="receivablesStats?.administrativePendingCount > 0" class="text-xs mt-2 pt-2 border-t border-surface-200 dark:border-surface-700 text-amber-700 dark:text-amber-500">
                     <i class="pi pi-exclamation-circle"></i>
-                    {{ receivablesStats.administrativePendingAmount | currency:'USD' }} en {{ receivablesStats.administrativePendingCount }} servicios con trámite pendiente (detalles o facturación)
+                    {{ receivablesStats.administrativePendingAmount | currency:'ARS' }} en {{ receivablesStats.administrativePendingCount }} servicios con trámite pendiente (detalles o facturación)
                 </span>
             </div>
 
@@ -226,10 +235,15 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                 </div>
                 <div class="flex items-center gap-2 mb-1">
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Impuestos (IVA)</span>
-                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Cálculo del IVA estimado para comprobantes oficiales." tooltipPosition="top"></i>
+                    <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="El IVA que se resta de la ganancia. Es lo que pagaron (gastos tipo IVA; cada pago es del mes anterior). Si el pago de un mes todavía no está cargado, se estima con el IVA facturado." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-orange-600 dark:text-orange-400">{{ generalStats?.totalIva || 0 | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-orange-600 dark:text-orange-400">{{ generalStats?.totalIva || 0 | currency:'ARS' }}</span>
                 <span class="text-xs text-red-500 mt-2 font-medium"><i class="pi pi-arrow-down"></i> Deducido de Ganancia Neta</span>
+                <span class="text-xs text-gray-500 mt-1">
+                    <ng-container *ngIf="generalStats?.vat?.paid">Pagado: {{ generalStats.vat.paid | currency:'ARS' }}</ng-container>
+                    <ng-container *ngIf="generalStats?.vat?.paid && generalStats?.vat?.estimated"> · </ng-container>
+                    <ng-container *ngIf="generalStats?.vat?.estimated">Estimado por lo facturado: {{ generalStats.vat.estimated | currency:'ARS' }}</ng-container>
+                </span>
             </div>
         </div>
 
@@ -255,7 +269,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Facturación por KM</span>
                     <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Cuánto se factura en promedio por cada kilómetro recorrido." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-teal-600 dark:text-teal-400">{{ generalStats?.revenuePerKm || 0 | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-teal-600 dark:text-teal-400">{{ generalStats?.revenuePerKm || 0 | currency:'ARS' }}</span>
                 <span class="text-xs text-gray-500 mt-2">Ingreso Medio (Rendimiento)</span>
             </div>
 
@@ -267,7 +281,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Costo Operativo por KM</span>
                     <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Cuánto cuesta realizar cada kilómetro (choferes + gastos)." tooltipPosition="top"></i>
                 </div>
-                <span class="text-3xl font-bold text-red-500 dark:text-red-400">{{ generalStats?.costPerKm || 0 | currency:'USD' }}</span>
+                <span class="text-3xl font-bold text-red-500 dark:text-red-400">{{ generalStats?.costPerKm || 0 | currency:'ARS' }}</span>
                 <span class="text-xs text-gray-500 mt-2">Gasto Medio</span>
             </div>
         </div>
@@ -334,7 +348,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                                 <span class="font-medium">{{ getServiceTypeLabel(t.type) }}</span>
                                 <span class="flex items-center gap-3">
                                     <span class="text-gray-500">{{ t.count }} ({{ t.percentage }}%)</span>
-                                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ t.amount | currency:'USD':'symbol':'1.0-0' }}</span>
+                                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ t.amount | currency:'ARS':'symbol':'1.0-0' }}</span>
                                 </span>
                             </div>
                         </div>
@@ -357,7 +371,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                                 <span class="text-xs text-gray-500">{{c.trips}} viajes</span>
                             </div>
                         </div>
-                        <span class="font-bold text-sm text-gray-700 dark:text-gray-200">{{c.revenue | currency:'USD':'symbol':'1.0-0'}}</span>
+                        <span class="font-bold text-sm text-gray-700 dark:text-gray-200">{{c.revenue | currency:'ARS':'symbol':'1.0-0'}}</span>
                     </div>
                 </div>
             </div>
@@ -386,13 +400,13 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                             <td>{{d.name}}</td>
                             <td>{{d.trips}}</td>
                             <td class="text-right">{{d.totalKm | number:'1.0-0'}} km</td>
-                            <td class="text-right font-bold text-green-600">{{d.earnings | currency:'USD'}}</td>
+                            <td class="text-right font-bold text-green-600">{{d.earnings | currency:'ARS'}}</td>
                         </tr>
                     </ng-template>
                     <ng-template pTemplate="footer">
                         <tr>
                             <td colspan="3" class="text-right font-bold">Total</td>
-                            <td class="text-right font-bold text-green-600">{{ generalStats?.totalDriverEarnings | currency:'USD' }}</td>
+                            <td class="text-right font-bold text-green-600">{{ generalStats?.totalDriverEarnings | currency:'ARS' }}</td>
                         </tr>
                     </ng-template>
                 </p-table>
@@ -415,12 +429,12 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                         </div>
                         <span class="font-bold text-sm"
                               [class.text-green-600]="e.type === 'DRIVER_PAYMENT'"
-                              [class.text-red-600]="e.type !== 'DRIVER_PAYMENT'">- {{e.amount | currency:'USD'}}</span>
+                              [class.text-red-600]="e.type !== 'DRIVER_PAYMENT'">- {{e.amount | currency:'ARS'}}</span>
                     </div>
                 </div>
                 <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
                     <span class="font-bold text-gray-700 dark:text-gray-200">Total Gastos</span>
-                    <span class="font-bold text-red-600 text-lg">{{ generalStats?.totalExpenses | currency:'USD' }}</span>
+                    <span class="font-bold text-red-600 text-lg">{{ generalStats?.totalExpenses | currency:'ARS' }}</span>
                 </div>
              </div>
         </div>
@@ -445,7 +459,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                         <td class="font-bold">{{v.plate}}</td>
                         <td class="text-sm text-gray-500">{{v.model}}</td>
                         <td class="text-right">{{v.totalKm | number:'1.0-0'}} km</td>
-                        <td class="text-right font-bold text-green-600">{{v.profit | currency:'USD'}}</td>
+                        <td class="text-right font-bold text-green-600">{{v.profit | currency:'ARS'}}</td>
                     </tr>
                 </ng-template>
             </p-table>
@@ -525,7 +539,7 @@ export class StatisticsComponent implements OnInit {
           ]
       },
       iva: {
-          titulo: 'Servicios con IVA (Oficial A)',
+          titulo: 'Pagos de IVA y servicios con IVA sin pago cargado',
           sumar: 'iva',
           columnas: [
               { campo: 'fecha', titulo: 'Fecha', tipo: 'date' },
@@ -726,9 +740,17 @@ export class StatisticsComponent implements OnInit {
                       { Concepto: 'Gastos totales', Valor: Number(g.totalExpenses ?? 0) },
                       { Concepto: 'Ganancia neta', Valor: Number(g.totalProfit ?? 0) },
                       { Concepto: 'Impuestos (IVA)', Valor: Number(g.totalIva ?? 0) },
+                      { Concepto: 'IVA pagado', Valor: Number(g.vat?.paid ?? 0) },
+                      { Concepto: 'IVA estimado (sin pago cargado)', Valor: Number(g.vat?.estimated ?? 0) },
                       { Concepto: 'Margen de ganancia (%)', Valor: Number(g.marginPercentage ?? 0) },
                       { Concepto: 'Km totales', Valor: Number(g.totalKm ?? 0) },
                       { Concepto: 'Cantidad de servicios', Valor: Number(g.servicesCount ?? 0) },
+                      ...(g.usd?.count ? [
+                          { Concepto: 'Servicios en USD (aparte)', Valor: Number(g.usd.count) },
+                          { Concepto: 'Cobrado en USD', Valor: Number(g.usd.collected) },
+                          { Concepto: 'Pendiente de cobro en USD', Valor: Number(g.usd.pending) },
+                          { Concepto: 'A choferes en USD', Valor: Number(g.usd.drivers) },
+                      ] : []),
                       { Concepto: 'Facturación por km', Valor: Number(g.revenuePerKm ?? 0) },
                       { Concepto: 'Costo operativo por km', Valor: Number(g.costPerKm ?? 0) },
                       { Concepto: 'Pendiente de pago', Valor: Number(this.receivablesStats?.totalPendingAmount ?? 0) },
@@ -814,7 +836,7 @@ export class StatisticsComponent implements OnInit {
                       label: (ctx: any) => {
                           const fila = filas()[ctx.dataIndex];
                           if (!fila) return ctx.label;
-                          const monto = fila.amount.toLocaleString('es-AR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+                          const monto = fila.amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
                           return `${ctx.label}: ${fila.count} viajes (${fila.percentage}%) · ${monto}`;
                       }
                   }

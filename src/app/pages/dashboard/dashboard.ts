@@ -271,7 +271,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
                                         <div><div class="text-xs text-gray-500">Reporte</div>{{ s.groupCode || 'Sin reporte' }}</div>
                                         <div><div class="text-xs text-gray-500">Orden de compra</div>{{ s.purchaseOrder || '—' }}</div>
                                         <div><div class="text-xs text-gray-500">Factura</div>{{ s.invoiceNumber || 'Sin factura' }}</div>
-                                        <div><div class="text-xs text-gray-500">Total</div>{{ money(s.totalAmount) }}</div>
+                                        <div><div class="text-xs text-gray-500">Total</div>{{ s.currency === 'USD' ? 'USD ' + money(s.totalAmount).slice(1) : money(s.totalAmount) }}</div>
                                         <div *ngIf="s.details" class="col-span-2 md:col-span-4"><div class="text-xs text-gray-500">Detalles</div><span class="whitespace-pre-line">{{ s.details }}</span></div>
                                         <div *ngIf="s.notes" class="col-span-2 md:col-span-4"><div class="text-xs text-gray-500">Notas</div><span class="whitespace-pre-line">{{ s.notes }}</span></div>
                                     </div>
@@ -770,6 +770,7 @@ export class Dashboard implements OnInit {
     private readonly FIELD_LABELS: Record<string, string> = {
         status: 'Estado', invoiceNumber: 'Nro. Factura',
         total_amount: 'Total', net_amount: 'Neto', tax_amount: 'IVA',
+        currency: 'Moneda', usd_amount: 'Total USD', usd_driver_amount: 'Monto Chofer USD', second_driver_amount: 'Parte del segundo chofer',
         driver_amount: 'Monto Chofer', discount_percentage: 'Descuento %',
         startDate: 'Fecha Inicio', endDate: 'Fecha Fin',
         origin: 'Origen', destination: 'Destino',

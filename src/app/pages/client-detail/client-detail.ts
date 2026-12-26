@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { MoneyPipe } from '../../service/money.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -29,7 +30,7 @@ const HISTORY_MONTHS = 12;
 @Component({
     selector: 'app-client-detail',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, DialogModule, InputTextModule, TextareaModule, SkeletonModule, ToastModule, TooltipModule, ClientForm, ClientStats],
+    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, DialogModule, InputTextModule, TextareaModule, SkeletonModule, ToastModule, TooltipModule, ClientForm, ClientStats, MoneyPipe],
     providers: [MessageService],
     template: `
         <p-toast></p-toast>
@@ -132,7 +133,7 @@ const HISTORY_MONTHS = 12;
                                         <td>{{ s.origin || '-' }} <span *ngIf="s.destination">→ {{ s.destination }}</span></td>
                                         <td>{{ s.drivers?.[0]?.name || '-' }}</td>
                                         <td><p-tag [value]="serviceStatusLabel(s.status)" severity="secondary" /></td>
-                                        <td class="text-right whitespace-nowrap">{{ s.total_amount | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</td>
+                                        <td class="text-right whitespace-nowrap">{{ (s.currency === 'USD' ? s.usd_amount : s.total_amount) | money: s.currency }}</td>
                                     </tr>
                                 </ng-template>
                                 <ng-template pTemplate="emptymessage">

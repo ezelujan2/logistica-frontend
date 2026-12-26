@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { MoneyPipe, settlementTotal } from '../../service/money.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -28,7 +29,7 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
 @Component({
     selector: 'app-driver-detail',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, SelectModule, ChartModule, SkeletonModule, ToastModule, TooltipModule, DriverForm],
+    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, SelectModule, ChartModule, SkeletonModule, ToastModule, TooltipModule, DriverForm, MoneyPipe],
     providers: [MessageService],
     template: `
         <p-toast></p-toast>
@@ -82,11 +83,13 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
                                     <div class="text-sm font-semibold text-muted-color uppercase tracking-wider mb-1">Ganado {{ summary.year }}</div>
                                     <div class="text-3xl font-bold">{{ summary.earnings | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</div>
                                     <div class="text-xs text-muted-color mt-2" *ngIf="summary.trips">{{ summary.earnings / summary.trips | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }} por viaje</div>
+                                    <div class="text-sm font-semibold mt-1" *ngIf="summary.earningsUsd">+ {{ summary.earningsUsd | money: 'USD' }}</div>
                                 </div>
                                 <div class="p-4 rounded-xl border border-surface-200 dark:border-surface-700">
                                     <div class="text-sm font-semibold text-muted-color uppercase tracking-wider mb-1">A liquidar</div>
                                     <div class="text-3xl font-bold" [class.text-orange-600]="summary.toSettle.amount > 0">{{ summary.toSettle.amount | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</div>
                                     <div class="text-xs text-muted-color mt-2">{{ summary.toSettle.count }} servicios sin liquidación (todos los años)</div>
+                                    <div class="text-sm font-semibold text-orange-600 mt-1" *ngIf="summary.toSettleUsd.count">+ {{ summary.toSettleUsd.amount | money: 'USD' }} ({{ summary.toSettleUsd.count }} en dólares)</div>
                                 </div>
                                 <div class="p-4 rounded-xl border border-surface-200 dark:border-surface-700">
                                     <div class="text-sm font-semibold text-muted-color uppercase tracking-wider mb-1">Adelantos sin descontar</div>
@@ -114,7 +117,7 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
                                         <div *ngIf="summary.firstServiceDate"><span class="text-muted-color">Primer viaje:</span> {{ summary.firstServiceDate | date: 'dd/MM/yyyy' }}</div>
                                         <div *ngIf="summary.lastServiceDate"><span class="text-muted-color">Último viaje:</span> {{ summary.lastServiceDate | date: 'dd/MM/yyyy' }}</div>
                                         <div *ngIf="summary.lastSettlement">
-                                            <span class="text-muted-color">Última liquidación:</span> {{ summary.lastSettlement.code }} · {{ summary.lastSettlement.totalAmount | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }} ({{ settlementStatus(summary.lastSettlement.status) }})
+                                            <span class="text-muted-color">Última liquidación:</span> {{ summary.lastSettlement.code }} · {{ settlementTotal(summary.lastSettlement) }} ({{ settlementStatus(summary.lastSettlement.status) }})
                                         </div>
                                     </div>
                                 </div>
@@ -212,7 +215,7 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
                                         <td class="font-medium">{{ l.code }}</td>
                                         <td class="whitespace-nowrap">{{ l.startDate | date: 'dd/MM/yy' }} – {{ l.endDate | date: 'dd/MM/yy' }}</td>
                                         <td>{{ l.services?.length ?? 0 }}</td>
-                                        <td class="text-right whitespace-nowrap">{{ l.totalAmount | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</td>
+                                        <td class="text-right whitespace-nowrap">{{ settlementTotal(l) }}</td>
                                         <td><p-tag [value]="settlementStatus(l.status)" [severity]="l.status === 'PAID' ? 'success' : l.status === 'PROCESSED' ? 'info' : 'secondary'" /></td>
                                     </tr>
                                 </ng-template>
@@ -252,6 +255,7 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
     `
 })
 export class DriverDetail implements OnInit {
+    settlementTotal = settlementTotal;
     driver: Driver | null = null;
     draft: Driver | null = null;
     notFound = false;

@@ -25,6 +25,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.13.0',
+        date: '2026-12-24',
+        title: 'Servicios en dólares, dos choferes y varios clientes',
+        changes: [
+            { kind: 'nuevo', text: 'Servicios en dólares: al cargar un servicio se elige la moneda. En USD se ponen dos montos cerrados (lo que paga el cliente y lo que cobra el chofer), no se factura y el reporte sale en USD.' },
+            { kind: 'importante', text: 'Los dólares no se mezclan con los pesos: no suman en ningún número de Estadísticas. Se ven aparte, en una línea con lo cobrado, lo pendiente y lo que va a los choferes. Un reporte va en una sola moneda.' },
+            { kind: 'nuevo', text: 'Dos choferes en un mismo servicio, con el botón "+ Segundo chofer": cada uno con su monto y su propia liquidación. Si no se pone otro monto, el segundo cobra lo mismo que el primero.' },
+            { kind: 'nuevo', text: 'Varios clientes en un mismo viaje, con el botón "+ Otro cliente": se agregan los que hagan falta y cada uno paga un porcentaje o un monto, con su propio total, reporte y factura. Los km, el chofer y el auto se cuentan una sola vez. Ya no hace falta cargar el viaje dos veces.' },
+            { kind: 'nuevo', text: 'Cuando el servicio principal pasa a Pendiente, pasan también los de los otros clientes. Desde ahí, cada uno sigue por su lado hasta cobrarse.' },
+            { kind: 'nuevo', text: 'Liquidaciones con dólares: los servicios en USD van en la misma liquidación que los de pesos, con un total para cada moneda. Los adelantos y los gastos se cuentan sólo en los pesos.' },
+            { kind: 'correccion', text: 'Ganancia Neta: el IVA se restaba dos veces, por lo facturado y por el pago cargado como gasto. Desde octubre 2026 se resta sólo lo que se pagó; cada pago cuenta para el mes anterior. Si el pago todavía no está cargado, se estima con lo facturado.' },
+            { kind: 'mejora', text: 'Historial del servicio (sólo ADMIN): ahora también está dentro del formulario, así que se puede ver abriendo el servicio desde el calendario.' },
+            { kind: 'correccion', text: 'Al borrar un servicio que no se puede borrar (facturado o liquidado), ahora aparece el motivo. Antes no pasaba nada.' }
+        ]
+    },
+    {
+        version: '2.12.2',
+        date: '2026-12-19',
+        title: 'Facturas sin duplicados y montos en formato argentino',
+        changes: [
+            { kind: 'seguridad', text: 'Facturar en ARCA: si dos personas (o dos pestañas, o un reintento cuando ARCA tarda) facturaban los mismos servicios al mismo tiempo, podían salir dos facturas válidas en ARCA. Ahora sale una sola: la segunda se frena antes de pedir el CAE y avisa en qué factura quedaron los servicios. Lo mismo con las notas de crédito que anulan una factura.' },
+            { kind: 'mejora', text: 'Todos los montos y números de la app se ven como se escriben acá: $ 1.234,56 (punto para los miles y coma para los decimales). Antes muchas pantallas mostraban $1,234.56.' },
+            { kind: 'importante', text: 'En los campos de importes y precios, los decimales van con coma. El punto del teclado numérico escribe la coma solo.' }
+        ]
+    },
+    {
         version: '2.12.1',
         date: '2026-11-25',
         title: 'PDF del reporte',

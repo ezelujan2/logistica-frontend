@@ -20,6 +20,7 @@ export interface StuckService {
     purchaseOrder: string | null;
     invoiceNumber: string | null;
     totalAmount: number;
+    currency: string;
     details: string | null;
     notes: string | null;
 }

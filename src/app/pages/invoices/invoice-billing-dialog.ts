@@ -380,7 +380,7 @@ export class InvoiceBillingDialog {
             const groups = await this.serviceService.getGroups({ clientId: this.client.id, status: 'GENERATED,PENDING_INVOICE' });
             this.groups = groups
                 .map((g: any) => {
-                    const billable = (g.services ?? []).filter((s: any) => s.status !== 'CANCELLED' && !s.invoiceId);
+                    const billable = (g.services ?? []).filter((s: any) => s.status !== 'CANCELLED' && !s.invoiceId && s.currency !== 'USD');
                     const t = voucherTotals(billable);
                     return { ...g, billable, serviceCount: billable.length, netAmount: t.net, totalAmount: t.total };
                 })

@@ -43,7 +43,7 @@ import { TagModule } from 'primeng/tag';
                         <td>{{ advance.date | date:'dd/MM/yyyy' }}</td>
                         <td>{{ advance.driver?.name }}</td>
                         <td>{{ advance.description }}</td>
-                        <td class="font-bold text-green-600">{{ advance.amount | currency:'USD' }}</td>
+                        <td class="font-bold text-green-600">{{ advance.amount | currency:'ARS' }}</td>
                         <td>
                             <p-tag [value]="advance.isDeducted ? 'Deducido' : 'Pendiente'" [severity]="advance.isDeducted ? 'success' : 'warn'"></p-tag>
                         </td>
@@ -68,7 +68,7 @@ import { TagModule } from 'primeng/tag';
                         </div>
                         <div class="flex flex-col gap-2">
                              <label>Monto</label>
-                             <p-inputNumber [(ngModel)]="advance.amount" mode="currency" currency="USD" locale="en-US"></p-inputNumber>
+                             <p-inputNumber [(ngModel)]="advance.amount" mode="currency" currency="ARS" locale="es-AR"></p-inputNumber>
                         </div>
                         <div class="flex flex-col gap-2">
                              <label>Nota</label>

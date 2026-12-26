@@ -49,22 +49,22 @@ import { EXPENSE_TYPE_LABELS } from '../../service/labels';
                     <div class="p-4 bg-white dark:bg-surface-900 rounded-xl shadow-sm border border-surface-200 dark:border-surface-700 flex flex-col relative overflow-hidden">
                         <div class="absolute right-0 top-0 p-4 opacity-10"><i class="pi pi-dollar text-6xl text-green-500"></i></div>
                         <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Facturación Generada</span>
-                        <span class="text-3xl font-bold text-gray-800 dark:text-white">{{ stats.totalRevenue | currency:'USD' }}</span>
+                        <span class="text-3xl font-bold text-gray-800 dark:text-white">{{ stats.totalRevenue | currency:'ARS' }}</span>
                         <span class="text-xs text-gray-500 mt-2">{{ stats.totalServices }} servicios · {{ stats.totalKm | number:'1.0-0' }} km</span>
                     </div>
 
                     <div class="p-4 bg-white dark:bg-surface-900 rounded-xl shadow-sm border border-surface-200 dark:border-surface-700 flex flex-col relative overflow-hidden">
                         <div class="absolute right-0 top-0 p-4 opacity-10"><i class="pi pi-wallet text-6xl text-red-500"></i></div>
                         <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Costos Totales</span>
-                        <span class="text-3xl font-bold text-red-600 dark:text-red-400">{{ stats.totalVehicleExpenses + stats.totalDriverCost | currency:'USD' }}</span>
-                        <span class="text-xs text-gray-500 mt-2">Gastos del auto {{ stats.totalVehicleExpenses | currency:'USD' }} + choferes {{ stats.totalDriverCost | currency:'USD' }}</span>
+                        <span class="text-3xl font-bold text-red-600 dark:text-red-400">{{ stats.totalVehicleExpenses + stats.totalDriverCost | currency:'ARS' }}</span>
+                        <span class="text-xs text-gray-500 mt-2">Gastos del auto {{ stats.totalVehicleExpenses | currency:'ARS' }} + choferes {{ stats.totalDriverCost | currency:'ARS' }}</span>
                     </div>
 
                     <div class="p-4 bg-white dark:bg-surface-900 rounded-xl shadow-sm border border-surface-200 dark:border-surface-700 flex flex-col relative overflow-hidden">
                         <div class="absolute right-0 top-0 p-4 opacity-10"><i class="pi pi-chart-line text-6xl text-indigo-500"></i></div>
                         <span class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Resultado Neto</span>
-                        <span class="text-3xl font-bold" [class.text-indigo-600]="stats.netResult >= 0" [class.text-red-600]="stats.netResult < 0">{{ stats.netResult | currency:'USD' }}</span>
-                        <span class="text-xs text-gray-500 mt-2">{{ stats.netResultPerMonth | currency:'USD' }} por mes en promedio</span>
+                        <span class="text-3xl font-bold" [class.text-indigo-600]="stats.netResult >= 0" [class.text-red-600]="stats.netResult < 0">{{ stats.netResult | currency:'ARS' }}</span>
+                        <span class="text-xs text-gray-500 mt-2">{{ stats.netResultPerMonth | currency:'ARS' }} por mes en promedio</span>
                     </div>
 
                     <div class="p-4 bg-white dark:bg-surface-900 rounded-xl shadow-sm border border-surface-200 dark:border-surface-700 flex flex-col relative overflow-hidden">
@@ -73,8 +73,8 @@ import { EXPENSE_TYPE_LABELS } from '../../service/labels';
                         <ng-container *ngIf="stats.roiPercentage !== null; else noRoi">
                             <span class="text-3xl font-bold" [class.text-green-600]="stats.roiPercentage! >= 0" [class.text-red-600]="stats.roiPercentage! < 0">{{ stats.roiPercentage | number:'1.0-0' }}%</span>
                             <span class="text-xs text-gray-500 mt-2">
-                                <ng-container *ngIf="stats.roiPercentage! >= 0">Ya se pagó solo y generó ese % extra sobre los {{ stats.vehicle.purchasePrice | currency:'USD' }}</ng-container>
-                                <ng-container *ngIf="stats.roiPercentage! < 0">Todavía no se pagó solo: costó {{ stats.vehicle.purchasePrice | currency:'USD' }}</ng-container>
+                                <ng-container *ngIf="stats.roiPercentage! >= 0">Ya se pagó solo y generó ese % extra sobre los {{ stats.vehicle.purchasePrice | currency:'ARS' }}</ng-container>
+                                <ng-container *ngIf="stats.roiPercentage! < 0">Todavía no se pagó solo: costó {{ stats.vehicle.purchasePrice | currency:'ARS' }}</ng-container>
                             </span>
                         </ng-container>
                         <ng-template #noRoi>
@@ -89,7 +89,7 @@ import { EXPENSE_TYPE_LABELS } from '../../service/labels';
                     <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                         <h3 class="font-bold text-lg text-gray-700 dark:text-gray-200">Recupero de la inversión</h3>
                         <span class="text-sm font-semibold" [class.text-green-600]="stats.investmentRecoveredPercentage! >= 100" [class.text-gray-600]="stats.investmentRecoveredPercentage! < 100">
-                            {{ stats.investmentRecoveredPercentage | number:'1.0-0' }}% de {{ stats.vehicle.purchasePrice | currency:'USD' }}
+                            {{ stats.investmentRecoveredPercentage | number:'1.0-0' }}% de {{ stats.vehicle.purchasePrice | currency:'ARS' }}
                         </span>
                     </div>
                     <div class="w-full bg-gray-100 dark:bg-surface-700 rounded-full h-4 overflow-hidden">
@@ -118,7 +118,7 @@ import { EXPENSE_TYPE_LABELS } from '../../service/labels';
                             <div *ngFor="let e of stats.expenseBreakdown">
                                 <div class="flex justify-between text-sm mb-1">
                                     <span class="font-medium">{{ expenseLabel(e.type) }}</span>
-                                    <span class="text-gray-500">{{ e.amount | currency:'USD' }}</span>
+                                    <span class="text-gray-500">{{ e.amount | currency:'ARS' }}</span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-surface-700 rounded-full h-2">
                                     <div class="h-2 rounded-full" style="background:#C9A84C;" [style.width.%]="expenseShare(e.amount)"></div>
@@ -133,16 +133,16 @@ import { EXPENSE_TYPE_LABELS } from '../../service/labels';
                         <h3 class="font-bold text-lg mb-4 text-gray-700 dark:text-gray-200">Rendimiento por kilómetro</h3>
                         <div class="flex items-center justify-between p-3 border-b border-gray-100 dark:border-gray-800">
                             <span class="text-sm text-gray-500">Factura por km</span>
-                            <span class="font-bold text-green-600">{{ stats.revenuePerKm | currency:'USD' }}</span>
+                            <span class="font-bold text-green-600">{{ stats.revenuePerKm | currency:'ARS' }}</span>
                         </div>
                         <div class="flex items-center justify-between p-3 border-b border-gray-100 dark:border-gray-800">
                             <span class="text-sm text-gray-500">Cuesta por km</span>
-                            <span class="font-bold text-red-600">{{ stats.costPerKm | currency:'USD' }}</span>
+                            <span class="font-bold text-red-600">{{ stats.costPerKm | currency:'ARS' }}</span>
                         </div>
                         <div class="flex items-center justify-between p-3">
                             <span class="text-sm text-gray-500 font-semibold">Deja por km</span>
                             <span class="font-bold" [class.text-indigo-600]="stats.revenuePerKm - stats.costPerKm >= 0" [class.text-red-600]="stats.revenuePerKm - stats.costPerKm < 0">
-                                {{ stats.revenuePerKm - stats.costPerKm | currency:'USD' }}
+                                {{ stats.revenuePerKm - stats.costPerKm | currency:'ARS' }}
                             </span>
                         </div>
                         <div class="text-xs text-gray-400 mt-4" *ngIf="stats.firstServiceDate">

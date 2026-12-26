@@ -35,10 +35,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { PanelModule } from 'primeng/panel';
 import { DividerModule } from 'primeng/divider';
 import { ToggleButtonModule } from 'primeng/togglebutton';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ServiceCalendar } from '../service-calendar/service-calendar';
 import { AuthService } from '../../service/auth.service';
+import { MoneyPipe, clientTotal, money } from '../../service/money.pipe';
 import { AgendaService, AgendaEntry, AvailabilityWarning, ScheduleConflictItem } from '../../service/agenda.service';
 import { EXPENSE_TYPE_LABELS, GROUP_STATUS_LABELS, IVA_CONDITION_LABELS, SERVICE_STATUS_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '../../service/labels';
 
@@ -63,7 +65,7 @@ export function inDateRange(value: any, range: any): boolean {
             <p-confirmDialog></p-confirmDialog>
 
             <div *ngIf="isCalendarView">
-                <app-service-calendar [allServices]="services" [agenda]="agendaEntries" (editService)="editService($event)" (addServiceDate)="openNewWithDate($event)"></app-service-calendar>
+                <app-service-calendar [allServices]="calendarServices" [agenda]="agendaEntries" (editService)="editService($event)" (addServiceDate)="openNewWithDate($event)"></app-service-calendar>
             </div>
 
             <div *ngIf="!isCalendarView" class="font-semibold text-xl mb-4">Servicios (Viajes)</div>
@@ -169,6 +171,9 @@ export function inDateRange(value: any, range: any): boolean {
                             <span *ngIf="s.serviceType" class="flex items-center gap-1">
                                 <i class="pi pi-tag"></i>{{ getServiceTypeLabel(s.serviceType) }}
                             </span>
+                            <span *ngIf="s.currency === 'USD'" class="flex items-center gap-1"><i class="pi pi-dollar"></i>En dólares</span>
+                            <button *ngIf="s.linkedToId" type="button" class="flex items-center gap-1 text-primary" (click)="openLinked(s.linkedToId)"><i class="pi pi-link"></i>Viaje #{{ s.linkedToId }}</button>
+                            <span *ngIf="s.linkedNames" class="flex items-center gap-1"><i class="pi pi-users"></i>{{ s.payers }} clientes</span>
                             <span *ngIf="s.driverNames" class="flex items-center gap-1">
                                 <i class="pi pi-user"></i>{{ s.driverNames }}
                             </span>
@@ -384,7 +389,14 @@ export function inDateRange(value: any, range: any): boolean {
                             {{ service.startDate | date:'dd/MM/yyyy HH:mm' }}
                             <i *ngIf="clashesOf(service.id).length" class="pi pi-clone text-orange-500 ml-1 cursor-help" [pTooltip]="clashText(service.id)" tooltipPosition="top" [attr.aria-label]="clashText(service.id)"></i>
                         </td>
-                        <td><p-tag [value]="getServiceTypeLabel(service.serviceType)" severity="info"></p-tag></td>
+                        <td>
+                            <div class="flex flex-col items-start gap-1">
+                                <p-tag [value]="getServiceTypeLabel(service.serviceType)" severity="info"></p-tag>
+                                <span *ngIf="service.currency === 'USD'" class="text-xs text-muted-color whitespace-nowrap"><i class="pi pi-dollar mr-1" style="font-size: 10px" aria-hidden="true"></i>En dólares</span>
+                                <button *ngIf="service.linkedToId" type="button" class="text-xs text-primary whitespace-nowrap cursor-pointer hover:underline" (click)="openLinked(service.linkedToId)" [pTooltip]="'Paga una parte del viaje de ' + linkedNames(service.linkedTo)" tooltipPosition="top"><i class="pi pi-link mr-1" style="font-size: 10px" aria-hidden="true"></i>Viaje #{{ service.linkedToId }}</button>
+                                <span *ngIf="service.linkedNames" class="text-xs text-muted-color whitespace-nowrap" [pTooltip]="'También pagan: ' + service.linkedNames" tooltipPosition="top"><i class="pi pi-users mr-1" style="font-size: 10px" aria-hidden="true"></i>{{ service.payers }} clientes</span>
+                            </div>
+                        </td>
                         <td>{{ service.route }}</td>
                         <td>{{ service.details }}</td>
                         <td>
@@ -458,6 +470,12 @@ export function inDateRange(value: any, range: any): boolean {
 
             <p-dialog [(visible)]="serviceDialog" [style]="{ width: '900px', 'max-width': '95vw' }" header="Detalles del Servicio" [modal]="true" styleClass="p-fluid" [maximizable]="true" [focusOnShow]="false">
                 <ng-template pTemplate="content">
+                    <!-- La parte de otro cliente: el viaje (km, chofer, auto) está en el principal -->
+                    <div *ngIf="isLinked" class="flex flex-wrap items-center gap-2 p-3 mb-4 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800 text-sm text-blue-800 dark:text-blue-200">
+                        <i class="pi pi-link"></i>
+                        <span class="flex-1">Es la parte que paga este cliente del <b>viaje #{{ service.linkedToId }}</b> ({{ linkedNames(service.linkedTo) }}). La fecha, el recorrido, los km, el chofer y el auto se cargan en ese servicio.<ng-container *ngIf="service.status === 'CREATED'"> Cuando ese pase a Pendiente, este pasa solo.</ng-container></span>
+                        <p-button label="Abrir el principal" icon="pi pi-external-link" size="small" [outlined]="true" (click)="openLinked(service.linkedToId)" />
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                         <!-- Columna Izquierda: General y Trayecto -->
@@ -467,11 +485,11 @@ export function inDateRange(value: any, range: any): boolean {
                                     <div class="flex gap-4">
                                         <div class="flex flex-col gap-2 flex-1">
                                             <label for="startDate">Fecha Inicio</label>
-                                            <p-datepicker [(ngModel)]="service.startDate" [showTime]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-full" [style]="{'width':'100%'}" inputStyleClass="w-full" (onSelect)="onStartDateSelect($event)" (ngModelChange)="refreshAvailability()"></p-datepicker>
+                                            <p-datepicker [(ngModel)]="service.startDate" [disabled]="isLinked" [showTime]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-full" [style]="{'width':'100%'}" inputStyleClass="w-full" (onSelect)="onStartDateSelect($event)" (ngModelChange)="refreshAvailability()"></p-datepicker>
                                         </div>
                                         <div class="flex flex-col gap-2 flex-1">
                                             <label for="endDate">Fecha Fin</label>
-                                            <p-datepicker [(ngModel)]="service.endDate" [showTime]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-full" [style]="{'width':'100%'}" inputStyleClass="w-full" (ngModelChange)="refreshAvailability()"></p-datepicker>
+                                            <p-datepicker [(ngModel)]="service.endDate" [disabled]="isLinked" [showTime]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-full" [style]="{'width':'100%'}" inputStyleClass="w-full" (ngModelChange)="refreshAvailability()"></p-datepicker>
                                         </div>
                                     </div>
                                     <div class="flex flex-col gap-2">
@@ -483,10 +501,16 @@ export function inDateRange(value: any, range: any): boolean {
                                         <p-select [options]="statuses" [(ngModel)]="service.status" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" [disabled]="!authService.hasPermission('forceServiceStatus')"></p-select>
                                     </div>
                                     <div class="flex flex-col gap-2">
+                                        <span id="currencyLabel">Moneda</span>
+                                        <p-selectButton [options]="currencyOptions" [(ngModel)]="service.currency" (onChange)="onCurrencyChange()" [disabled]="!!currencyLock" [allowEmpty]="false" optionLabel="label" optionValue="value" ariaLabelledBy="currencyLabel"></p-selectButton>
+                                        <small *ngIf="currencyLock" class="text-muted-color">{{ currencyLock }}</small>
+                                        <small *ngIf="isUsd && !currencyLock" class="text-muted-color">En dólares: monto cerrado, no se factura y no suma en las estadísticas en pesos.</small>
+                                    </div>
+                                    <div class="flex flex-col gap-2" *ngIf="!isUsd">
                                         <label for="billingType">Tipo de Facturación</label>
                                         <p-select [options]="billingTypes" [(ngModel)]="service.billingType" [disabled]="billedLocked" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full"></p-select>
                                     </div>
-                                    <div class="flex flex-col gap-2">
+                                    <div class="flex flex-col gap-2" *ngIf="!isUsd && !isLinked">
                                         <label for="selectedConfig">Tarifa a Aplicar</label>
                                         <p-select [options]="configs" [(ngModel)]="selectedConfig" [disabled]="billedLocked" optionLabel="name" appendTo="body" styleClass="w-full" (onChange)="onConfigSelected($event)" placeholder="Elegir Tarifa..."></p-select>
                                     </div>
@@ -497,17 +521,17 @@ export function inDateRange(value: any, range: any): boolean {
                                 <div class="flex flex-col gap-4">
                                     <div class="flex flex-col gap-2">
                                         <label for="origin">Origen</label>
-                                        <input type="text" pInputText id="origin" [(ngModel)]="service.origin" class="w-full" />
+                                        <input type="text" pInputText id="origin" [(ngModel)]="service.origin" [disabled]="isLinked" class="w-full" />
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="destination">Destino</label>
-                                        <input type="text" pInputText id="destination" [(ngModel)]="service.destination" class="w-full" />
+                                        <input type="text" pInputText id="destination" [(ngModel)]="service.destination" [disabled]="isLinked" class="w-full" />
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="vehicleTypeRequested">Tipo de Vehículo (para Voucher)</label>
                                         <p-select [options]="vehicleTypes" [(ngModel)]="service.vehicleTypeRequested" appendTo="body" styleClass="w-full" placeholder="Sin especificar" [showClear]="true"></p-select>
                                     </div>
-                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER'">
+                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER' && !isLinked">
                                         <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                             <label for="kmTraveled">KM Recorridos</label>
                                             <p-inputNumber [(ngModel)]="service.kmTraveled" [disabled]="billedLocked" mode="decimal" [minFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
@@ -522,14 +546,14 @@ export function inDateRange(value: any, range: any): boolean {
                                         </div>
                                     </div>
 
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" *ngIf="service.serviceType === 'OTHER'">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" *ngIf="service.serviceType === 'OTHER' && !isUsd && !isLinked">
                                          <div class="flex flex-col gap-2">
                                              <label for="finalAmount">Monto Final Acordado (Cliente)</label>
-                                             <p-inputNumber [(ngModel)]="service.kmPriceOverride" [disabled]="billedLocked" mode="currency" currency="USD" locale="en-US" styleClass="w-full" placeholder="Monto total cliente"></p-inputNumber>
+                                             <p-inputNumber [(ngModel)]="service.kmPriceOverride" [disabled]="billedLocked" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" placeholder="Monto total cliente"></p-inputNumber>
                                          </div>
                                          <div class="flex flex-col gap-2">
                                              <label for="finalDriverAmount">Monto Final (Chofer)</label>
-                                             <p-inputNumber [(ngModel)]="service.driverKmPriceOverride" mode="currency" currency="USD" locale="en-US" styleClass="w-full" placeholder="Monto total chofer"></p-inputNumber>
+                                             <p-inputNumber [(ngModel)]="service.driverKmPriceOverride" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" placeholder="Monto total chofer"></p-inputNumber>
                                          </div>
                                          <div class="col-span-2">
                                              <small class="text-gray-500">Para servicios tipo 'Otro', estos montos son fijos.</small>
@@ -553,14 +577,32 @@ export function inDateRange(value: any, range: any): boolean {
                             <p-panel header="Asignaciones" styleClass="mb-3">
                                 <div class="flex flex-col gap-4">
                                     <div class="flex flex-col gap-2">
-                                        <label>Clientes</label>
-                                        <p-multiSelect #clientMulti [options]="clientsList" [(ngModel)]="service.clientIds" [disabled]="billedLocked" optionLabel="name" optionValue="id" placeholder="Seleccionar Clientes" display="chip" appendTo="body" styleClass="w-full" (onChange)="clientMulti.hide()"></p-multiSelect>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label for="clientIds">Clientes</label>
+                                            <p-button *ngIf="!isLinked && !service.linkedServices?.length && !extraClients.length" label="Otro cliente" icon="pi pi-plus" size="small" [text]="true" severity="secondary" styleClass="!p-0" (click)="addExtraClient()" pTooltip="Otro cliente paga una parte del viaje" tooltipPosition="top"></p-button>
+                                        </div>
+                                        <p-multiSelect #clientMulti inputId="clientIds" [options]="clientsList" [(ngModel)]="service.clientIds" [disabled]="billedLocked" optionLabel="name" optionValue="id" placeholder="Seleccionar Clientes" display="chip" appendTo="body" styleClass="w-full" (onChange)="clientMulti.hide()"></p-multiSelect>
                                     </div>
-                                    <div class="flex flex-col gap-2">
-                                        <label>Choferes</label>
-                                        <p-multiSelect #driverMulti [options]="driversList" [(ngModel)]="service.driverIds" optionLabel="name" optionValue="id" placeholder="Seleccionar Chofer" display="chip" appendTo="body" styleClass="w-full" [selectionLimit]="1" [showToggleAll]="false" (onChange)="driverMulti.hide(); refreshAvailability()"></p-multiSelect>
+                                    <div class="flex flex-col gap-2" *ngIf="!isLinked">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label for="driverIds">Chofer</label>
+                                            <p-button *ngIf="!showSecondDriver && !service.secondDriverId" label="Segundo chofer" icon="pi pi-plus" size="small" [text]="true" severity="secondary" styleClass="!p-0" (click)="showSecondDriver = true"></p-button>
+                                        </div>
+                                        <p-multiSelect #driverMulti inputId="driverIds" [options]="driversList" [(ngModel)]="service.driverIds" optionLabel="name" optionValue="id" placeholder="Seleccionar Chofer" display="chip" appendTo="body" styleClass="w-full" [selectionLimit]="1" [showToggleAll]="false" (onChange)="driverMulti.hide(); refreshAvailability()"></p-multiSelect>
                                     </div>
-                                    <div class="flex flex-col gap-2">
+                                    <!-- Segundo chofer: cobra lo suyo, en su propia liquidación -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" *ngIf="!isLinked && (showSecondDriver || service.secondDriverId)">
+                                        <div class="flex flex-col gap-2">
+                                            <label for="secondDriverId">Segundo chofer</label>
+                                            <p-select [options]="secondDriverOptions" [(ngModel)]="service.secondDriverId" inputId="secondDriverId" [disabled]="!!service.secondSettlementId" optionLabel="name" optionValue="id" [showClear]="true" [filter]="true" filterBy="name" placeholder="Elegir chofer" appendTo="body" styleClass="w-full" (onChange)="showSecondDriver = !!$event.value; refreshAvailability()"></p-select>
+                                        </div>
+                                        <div class="flex flex-col gap-2" *ngIf="service.secondDriverId">
+                                            <label for="secondDriverAmount">Cobra el segundo chofer</label>
+                                            <p-inputNumber [(ngModel)]="service.secondDriverAmount" inputId="secondDriverAmount" mode="currency" [currency]="cur" [currencyDisplay]="isUsd ? 'code' : 'symbol'" locale="es-AR" [min]="0" [placeholder]="'Igual que el primero'" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                            <small class="text-muted-color">Vacío: cobra lo mismo que el primero.</small>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col gap-2" *ngIf="!isLinked">
                                         <label>Autos</label>
                                         <p-multiSelect #vehicleMulti [options]="vehiclesList" [(ngModel)]="service.vehicleIds" optionLabel="plate" optionValue="id" placeholder="Seleccionar Autos" display="chip" appendTo="body" styleClass="w-full" (onChange)="vehicleMulti.hide(); refreshAvailability()">
                                             <ng-template let-car pTemplate="item">
@@ -593,41 +635,95 @@ export function inDateRange(value: any, range: any): boolean {
                                 </div>
                             </p-panel>
 
-                            <p-panel header="Precios (Opcional - Sobrescribe defaults)">
+                            <!-- Otros clientes que pagan una parte del mismo viaje -->
+                            <p-panel header="Otros clientes del viaje" styleClass="mb-3" *ngIf="!isLinked && (service.linkedServices?.length || extraClients.length)">
+                                <div class="flex flex-col gap-3">
+                                    <div *ngFor="let l of service.linkedServices ?? []" class="flex flex-wrap items-center gap-2 text-sm">
+                                        <i class="pi pi-link text-muted-color"></i>
+                                        <span class="flex-1"><b>{{ linkedNames(l) }}</b> paga {{ linkedTotal(l) | money: l.currency }}<ng-container *ngIf="+l.client_share_percentage < 100"> ({{ +l.client_share_percentage | number: '1.0-2' }}% del viaje)</ng-container> · {{ getMmStatusLabel(l.status) }}</span>
+                                        <p-button [label]="'Abrir #' + l.id" size="small" [text]="true" (click)="openLinked(l.id)" />
+                                    </div>
+                                    <div *ngFor="let c of extraClients; let i = index" class="flex flex-col gap-3 p-3 rounded-lg border border-surface" role="group" [attr.aria-label]="'Otro cliente ' + (i + 1)">
+                                        <div class="flex items-center gap-2">
+                                            <p-select [options]="extraClientOptions(i)" [(ngModel)]="c.clientId" [inputId]="'extraClientId' + i" ariaLabel="Cliente" optionLabel="name" optionValue="id" [filter]="true" filterBy="name" placeholder="Elegir cliente" appendTo="body" styleClass="w-full" class="flex-1 min-w-0"></p-select>
+                                            <p-button icon="pi pi-times" size="small" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Quitar este cliente" pTooltip="Quitar" tooltipPosition="top" (click)="extraClients.splice(i, 1)"></p-button>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p-selectButton [options]="shareModes" [(ngModel)]="c.mode" (onChange)="c.value = null" [allowEmpty]="false" optionLabel="label" optionValue="value" size="small"></p-selectButton>
+                                            <p-inputNumber *ngIf="c.mode === 'PERCENT'" [(ngModel)]="c.value" [inputId]="'extraClientValue' + i" ariaLabel="Porcentaje del viaje" suffix="%" locale="es-AR" [min]="0" [max]="100" [maxFractionDigits]="2" placeholder="% del viaje" class="flex-1 min-w-0" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber *ngIf="c.mode === 'AMOUNT'" [(ngModel)]="c.value" [inputId]="'extraClientValue' + i" [ariaLabel]="isUsd ? 'Monto' : 'Monto sin IVA'" mode="currency" [currency]="cur" [currencyDisplay]="isUsd ? 'code' : 'symbol'" locale="es-AR" [min]="0" [placeholder]="isUsd ? 'Monto' : 'Monto sin IVA'" class="flex-1 min-w-0" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                        </div>
+                                        <p-select *ngIf="!isUsd" [options]="billingTypes" [(ngModel)]="c.billingType" [inputId]="'extraClientBilling' + i" ariaLabel="Tipo de facturación" optionLabel="label" optionValue="value" placeholder="Se factura igual que el principal" [showClear]="true" appendTo="body" styleClass="w-full"></p-select>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <p-button label="Agregar otro cliente" icon="pi pi-plus" size="small" [text]="true" (click)="addExtraClient()"></p-button>
+                                        <p-button *ngIf="extraClients.length" label="Partes iguales" icon="pi pi-equals" size="small" [text]="true" severity="secondary" (click)="splitEvenly()"></p-button>
+                                    </div>
+                                    <!-- Cómo queda repartido -->
+                                    <div *ngIf="extraClients.length" class="flex flex-col gap-1 text-sm p-3 rounded-lg bg-surface-100 dark:bg-surface-800" aria-live="polite">
+                                        <div *ngFor="let r of extraClientsSplit; trackBy: trackIndex" class="flex justify-between gap-3">
+                                            <span class="truncate">{{ r.name }}</span>
+                                            <b class="whitespace-nowrap" [class.text-red-500]="r.amount < 0">{{ r.amount | money: cur }}</b>
+                                        </div>
+                                        <small class="text-muted-color">{{ isUsd ? 'Lo que paga cada uno.' : 'Lo que paga cada uno, sin IVA.' }} El monto fijo se suma al viaje; el porcentaje lo reparte.</small>
+                                    </div>
+                                </div>
+                            </p-panel>
+
+                            <!-- Servicio en dólares: montos cerrados, sin tarifas ni IVA -->
+                            <p-panel header="Precio en USD" *ngIf="isUsd">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="flex flex-col gap-2">
+                                        <label for="usdAmount">Paga el cliente</label>
+                                        <p-inputNumber [(ngModel)]="service.usdAmount" inputId="usdAmount" mode="currency" currency="USD" currencyDisplay="code" locale="es-AR" [min]="0" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                    </div>
+                                    <div class="flex flex-col gap-2" *ngIf="!isLinked">
+                                        <label for="usdDriverAmount">{{ service.secondDriverId ? 'Cobra el primer chofer' : 'Cobra el chofer' }}</label>
+                                        <p-inputNumber [(ngModel)]="service.usdDriverAmount" inputId="usdDriverAmount" mode="currency" currency="USD" currencyDisplay="code" locale="es-AR" [min]="0" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                    </div>
+                                </div>
+                            </p-panel>
+
+                            <p-panel header="Precios (Opcional - Sobrescribe defaults)" *ngIf="!isUsd">
                                 <div class="flex flex-col gap-4">
+                                    <div class="flex flex-col gap-2" *ngIf="isLinked">
+                                        <label for="linkedPrice">{{ isShared ? 'Precio de todo el viaje (sin IVA)' : 'Monto que paga este cliente (sin IVA)' }}</label>
+                                        <p-inputNumber [(ngModel)]="service.kmPriceOverride" inputId="linkedPrice" [disabled]="billedLocked || isShared" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                        <small *ngIf="isShared" class="text-muted-color">Este cliente paga el {{ share | number: '1.0-2' }}%. El precio se cambia en el servicio principal.</small>
+                                    </div>
                                     <div *ngIf="billedLocked" class="flex items-start gap-2 p-3 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800 text-sm text-blue-800 dark:text-blue-200">
                                         <i class="pi pi-lock mt-1"></i>
                                         <span>Este servicio está facturado (<b>{{ service.invoice?.invoiceNumber || 'factura vigente' }}</b>): no se pueden cambiar los importes, el cliente ni el tipo de facturación. Lo del chofer sí. Si hay que corregirlo, se anula la factura con una nota de crédito.</span>
                                     </div>
-                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER'">
+                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER' && !isLinked">
                                         <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                             <label>Precio KM</label>
-                                            <p-inputNumber [(ngModel)]="service.kmPriceOverride" [disabled]="billedLocked" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber [(ngModel)]="service.kmPriceOverride" [disabled]="billedLocked" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                         </div>
                                         <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                             <label>Precio KM Ex.</label>
-                                            <p-inputNumber [(ngModel)]="service.extraKmPriceOverride" [disabled]="billedLocked" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber [(ngModel)]="service.extraKmPriceOverride" [disabled]="billedLocked" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                         </div>
                                         <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                             <label>Precio Hora</label>
-                                            <p-inputNumber [(ngModel)]="service.hourPriceOverride" [disabled]="billedLocked" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber [(ngModel)]="service.hourPriceOverride" [disabled]="billedLocked" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                         </div>
                                     </div>
-                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER'">
+                                    <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER' && !isLinked">
                                         <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                             <label>Precio KM (Chofer)</label>
-                                            <p-inputNumber [(ngModel)]="service.driverKmPriceOverride" mode="currency" currency="USD" locale="en-US" styleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber [(ngModel)]="service.driverKmPriceOverride" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full"></p-inputNumber>
                                         </div>
                                         <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                             <label>Precio Hora (Chofer)</label>
-                                            <p-inputNumber [(ngModel)]="service.driverHourPriceOverride" mode="currency" currency="USD" locale="en-US" styleClass="w-full"></p-inputNumber>
+                                            <p-inputNumber [(ngModel)]="service.driverHourPriceOverride" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full"></p-inputNumber>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-2 pt-2">
+                                    <div class="flex items-center gap-2 pt-2" *ngIf="!isLinked">
                                         <p-checkbox [(ngModel)]="service.applyWaitingSurcharge" [disabled]="billedLocked" [binary]="true" inputId="applyWaitingSurcharge"></p-checkbox>
                                         <label for="applyWaitingSurcharge" class="cursor-pointer font-bold text-orange-600 dark:text-orange-400">¿Recargo 5+ Hs? (Vale doble)</label>
                                     </div>
-                                    <div class="flex flex-col gap-2">
+                                    <div class="flex flex-col gap-2" *ngIf="!isLinked">
                                         <label>Descuento (%)</label>
                                         <p-inputNumber [(ngModel)]="service.discountPercentage" [disabled]="billedLocked" suffix="%" styleClass="w-full"></p-inputNumber>
                                     </div>
@@ -684,31 +780,33 @@ export function inDateRange(value: any, range: any): boolean {
 
                                     <div class="flex flex-col items-center w-full">
                                         <!-- Cost Breakdown (Hidden if simple) -->
-                                        <div class="flex flex-col w-full text-[10px] text-gray-500 mb-2 border-b border-blue-100 dark:border-blue-800 pb-1">
+                                        <div *ngIf="!isUsd && !isLinked" class="flex flex-col w-full text-[10px] text-gray-500 mb-2 border-b border-blue-100 dark:border-blue-800 pb-1">
                                              <div class="flex justify-between"><span>Base:</span><span>{{ ( (service.kmTraveled || 0) * (service.kmPriceOverride || 0) + (service.waitingHours || 0) * (service.hourPriceOverride || 0) ) | currency }}</span></div>
                                              <div *ngIf="service.extraKmTraveled" class="flex justify-between text-blue-500"><span>Extra Km:</span><span>+ {{ (service.extraKmTraveled * (service.extraKmPriceOverride || 0)) | currency }}</span></div>
                                              <div *ngIf="service.applyWaitingSurcharge && (service.waitingHours || 0) > 5" class="flex justify-between text-orange-500"><span>Recargo 5+ Hs:</span><span>+ {{ ( ((service.waitingHours || 0) - 5) * (service.hourPriceOverride || 0) * 1 ) | currency }}</span></div>
                                         </div>
 
                                         <!-- Net -->
-                                        <span class="text-sm text-gray-600 dark:text-gray-300">Neto Total: {{ calculateClientNet | currency:'USD' }}</span>
+                                        <span *ngIf="!isUsd && isShared" class="text-xs text-blue-600">Paga el {{ share | number: '1.0-2' }}% del viaje</span>
+                                        <span *ngIf="!isUsd" class="text-sm text-gray-600 dark:text-gray-300">Neto Total: {{ calculateClientNet | currency:'ARS' }}</span>
 
                                         <!-- Tax -->
-                                        <span *ngIf="calculateClientTax > 0 && !vatIncludedClient" class="text-xs text-blue-600 font-bold">+ IVA ({{ service.taxRatePercentage ?? 21 }}%): {{ calculateClientTax | currency:'USD' }}</span>
+                                        <span *ngIf="calculateClientTax > 0 && !vatIncludedClient" class="text-xs text-blue-600 font-bold">+ IVA ({{ service.taxRatePercentage ?? 21 }}%): {{ calculateClientTax | currency:'ARS' }}</span>
                                         <span *ngIf="calculateClientTax > 0 && vatIncludedClient" class="text-xs text-blue-600 font-bold">IVA incluido, sin discriminar ({{ service.taxRatePercentage ?? 21 }}%)</span>
 
-                                        <span class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ calculateClientTotal | currency:'USD' }}</span>
+                                        <span class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ calculateClientTotal | money: cur }}</span>
                                     </div>
 
-                                    <span *ngIf="service.discountPercentage" class="text-xs text-green-600 mt-1">Desc. {{service.discountPercentage}}% aplicado</span>
+                                    <span *ngIf="service.discountPercentage && !isUsd" class="text-xs text-green-600 mt-1">Desc. {{service.discountPercentage}}% aplicado</span>
 
-                                    <span *ngIf="calculateReimbursableTotal > 0" class="text-xs text-blue-600 mt-1">+ Reembolsos: {{calculateReimbursableTotal | currency:'USD'}}</span>
+                                    <span *ngIf="calculateReimbursableTotal > 0" class="text-xs text-blue-600 mt-1">+ Reembolsos: {{calculateReimbursableTotal | currency:'ARS'}}</span>
                                 </div>
 
                                 <!-- Card Chofer -->
-                                <div class="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-100 dark:border-green-800 shadow-sm flex flex-col items-center justify-center">
-                                    <span class="text-green-600 dark:text-green-400 text-sm font-semibold uppercase tracking-wider mb-1">Total Chofer</span>
-                                    <span class="text-2xl font-bold text-gray-800 dark:text-white">{{ calculateDriverTotal | currency:'USD' }}</span>
+                                <div *ngIf="!isLinked" class="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-100 dark:border-green-800 shadow-sm flex flex-col items-center justify-center">
+                                    <span class="text-green-600 dark:text-green-400 text-sm font-semibold uppercase tracking-wider mb-1">{{ service.secondDriverId ? 'Total Choferes' : 'Total Chofer' }}</span>
+                                    <span class="text-2xl font-bold text-gray-800 dark:text-white">{{ calculateDriverTotal + secondDriverTotal | money: cur }}</span>
+                                    <span *ngIf="service.secondDriverId" class="text-xs text-gray-600 dark:text-gray-300 mt-1 text-center">{{ driverName(service.driverIds?.[0]) }}: {{ calculateDriverTotal | money: cur }}<br />{{ driverName(service.secondDriverId) }}: {{ secondDriverTotal | money: cur }}</span>
                                 </div>
                             </div>
                         </div>
@@ -725,7 +823,7 @@ export function inDateRange(value: any, range: any): boolean {
                                 </div>
                                 <div class="col-span-12 md:col-span-3 flex flex-col gap-2">
                                     <label *ngIf="i===0">Monto</label>
-                                    <p-inputNumber [(ngModel)]="expense.amount" mode="currency" currency="USD" locale="en-US" styleClass="w-full"></p-inputNumber>
+                                    <p-inputNumber [(ngModel)]="expense.amount" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full"></p-inputNumber>
                                 </div>
                                 <div class="col-span-12 md:col-span-5 flex flex-col gap-2">
                                     <label *ngIf="i===0">Descripción</label>
@@ -763,7 +861,7 @@ export function inDateRange(value: any, range: any): boolean {
                                  </div>
                                  <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                      <label *ngIf="j===0">Monto</label>
-                                     <p-inputNumber [(ngModel)]="reimbursable.amount" mode="currency" currency="USD" locale="en-US" styleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="reimbursable.amount" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full"></p-inputNumber>
                                  </div>
                                  <div class="col-span-12 md:col-span-3 flex flex-col gap-2">
                                      <label *ngIf="j===0">Evidencias (Opcional)</label>
@@ -853,7 +951,10 @@ export function inDateRange(value: any, range: any): boolean {
                         </div>
 
                         <div class="flex justify-between items-center gap-2 mt-2">
-                             <p-button *ngIf="service.id" label="Generar Encuesta" icon="pi pi-star" severity="help" [text]="true" (click)="generateSurveyFromSelection([service])"></p-button>
+                             <div *ngIf="service.id" class="flex flex-wrap gap-2">
+                                 <p-button label="Generar Encuesta" icon="pi pi-star" severity="help" [text]="true" (click)="generateSurveyFromSelection([service])"></p-button>
+                                 <p-button *ngIf="authService.hasPermission('viewServiceHistory')" label="Historial" icon="pi pi-history" severity="secondary" [text]="true" (click)="openServiceHistory(service)"></p-button>
+                             </div>
                              <span *ngIf="!service.id"></span>
                              <div class="flex gap-2">
                                  <p-button label="Cancelar" icon="pi pi-times" [text]="true" (click)="hideDialog()" />
@@ -888,11 +989,11 @@ export function inDateRange(value: any, range: any): boolean {
                                 <td>
                                     <i class="pi" [ngClass]="{'text-yellow-500 pi-star-fill': c.isFavorite, 'text-gray-400 pi-star': !c.isFavorite}"></i>
                                 </td>
-                                <td>{{ c.kmPrice | currency:'USD' }}</td>
-                                <td>{{ c.extraKmPrice | currency:'USD' }}</td>
-                                <td>{{ c.hourPrice | currency:'USD' }}</td>
-                                <td>{{ c.driverKmPrice | currency:'USD' }}</td>
-                                <td>{{ c.driverHourPrice | currency:'USD' }}</td>
+                                <td>{{ c.kmPrice | currency:'ARS' }}</td>
+                                <td>{{ c.extraKmPrice | currency:'ARS' }}</td>
+                                <td>{{ c.hourPrice | currency:'ARS' }}</td>
+                                <td>{{ c.driverKmPrice | currency:'ARS' }}</td>
+                                <td>{{ c.driverHourPrice | currency:'ARS' }}</td>
                                 <td>
                                     <div class="flex gap-2">
                                         <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" (click)="editConfig(c)" />
@@ -923,15 +1024,15 @@ export function inDateRange(value: any, range: any): boolean {
                               <div class="grid grid-cols-12 gap-4">
                                  <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                      <label>Por KM</label>
-                                     <p-inputNumber [(ngModel)]="config.kmPrice" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="config.kmPrice" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                  </div>
                                  <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                      <label>Por KM Ex.</label>
-                                     <p-inputNumber [(ngModel)]="config.extraKmPrice" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="config.extraKmPrice" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                  </div>
                                  <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
                                      <label>Por Hora</label>
-                                     <p-inputNumber [(ngModel)]="config.hourPrice" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="config.hourPrice" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                  </div>
                               </div>
                          </div>
@@ -941,11 +1042,11 @@ export function inDateRange(value: any, range: any): boolean {
                               <div class="grid grid-cols-12 gap-4">
                                  <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                      <label>Precio KM</label>
-                                     <p-inputNumber [(ngModel)]="config.driverKmPrice" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="config.driverKmPrice" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                  </div>
                                  <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                                      <label>Precio Hora</label>
-                                     <p-inputNumber [(ngModel)]="config.driverHourPrice" mode="currency" currency="USD" locale="en-US" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
+                                     <p-inputNumber [(ngModel)]="config.driverHourPrice" mode="currency" currency="ARS" locale="es-AR" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                  </div>
                               </div>
                          </div>
@@ -1034,18 +1135,18 @@ export function inDateRange(value: any, range: any): boolean {
                                              @if ((s.discountPercentage || 0) > 0) {
                                                  <div class="flex flex-col items-end">
                                                       <!-- Original Price -->
-                                                      <span class="text-xs text-gray-400 line-through">{{ (getServiceNet(s) + getDiscountValue(s)) | currency:'USD' }}</span>
+                                                      <span class="text-xs text-gray-400 line-through">{{ (getServiceNet(s) + getDiscountValue(s)) | currency:'ARS' }}</span>
 
                                                       <!-- Discount Row -->
                                                       <span class="text-xs text-green-600 font-semibold mb-1">
-                                                          Descuento {{s.discountPercentage}}%: -{{ getDiscountValue(s) | currency:'USD' }}
+                                                          Descuento {{s.discountPercentage}}%: -{{ getDiscountValue(s) | currency:'ARS' }}
                                                       </span>
 
                                                       <!-- Net Price -->
-                                                      <span class="font-bold text-gray-800 dark:text-white">{{ getServiceNet(s) | currency:'USD' }}</span>
+                                                      <span class="font-bold text-gray-800 dark:text-white">{{ getServiceNet(s) | money: $any(s).currency }}</span>
                                                  </div>
                                              } @else {
-                                                 <span class="font-bold text-gray-800 dark:text-white">{{ getServiceNet(s) | currency:'USD' }}</span>
+                                                 <span class="font-bold text-gray-800 dark:text-white">{{ getServiceNet(s) | money: $any(s).currency }}</span>
                                              }
                                         </div>
                                     </div>
@@ -1070,15 +1171,15 @@ export function inDateRange(value: any, range: any): boolean {
                         <div class="flex flex-col gap-2">
                              <div class="flex justify-between">
                                  <span>Subtotal:</span>
-                                 <span>{{ summaryConfig.subtotal | currency:'USD' }}</span>
+                                 <span>{{ summaryConfig.subtotal | money: summaryConfig.currency }}</span>
                              </div>
                               <div class="flex justify-between text-blue-600" *ngIf="summaryConfig.tax > 0">
                                   <span>IVA:</span>
-                                  <span>+ {{ summaryConfig.tax | currency:'USD' }}</span>
+                                  <span>+ {{ summaryConfig.tax | money: summaryConfig.currency }}</span>
                               </div>
                              <div class="flex justify-between font-bold text-xl mt-2 p-2 bg-gray-100 dark:bg-surface-700 rounded">
                                  <span>Total:</span>
-                                 <span>{{ summaryConfig.total | currency:'USD' }}</span>
+                                 <span>{{ summaryConfig.total | money: summaryConfig.currency }}</span>
                              </div>
                         </div>
                     </div>
@@ -1229,7 +1330,7 @@ export function inDateRange(value: any, range: any): boolean {
             <app-invoice-note-dialog [invoice]="noteInvoice" [arcaEnabled]="true" (closed)="noteInvoice = null" (emitted)="loadAllData()" />
     `,
     standalone: true,
-    imports: [CommonModule, RouterModule, TableModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule, DialogModule, FormsModule, SelectModule, MultiSelectModule, InputNumberModule, TextareaModule, DatePickerModule, ToastModule, PanelModule, DividerModule, CheckboxModule, TooltipModule, ToggleButtonModule, ConfirmDialogModule, ServiceCalendar, InvoiceFields, InvoiceBillingDialog, InvoiceNoteDialog],
+    imports: [CommonModule, RouterModule, TableModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule, DialogModule, FormsModule, SelectModule, MultiSelectModule, InputNumberModule, TextareaModule, DatePickerModule, ToastModule, PanelModule, DividerModule, CheckboxModule, TooltipModule, ToggleButtonModule, SelectButtonModule, ConfirmDialogModule, MoneyPipe, ServiceCalendar, InvoiceFields, InvoiceBillingDialog, InvoiceNoteDialog],
 
     providers: [MessageService, ConfirmationService, ServiceService, ClientService, DriverService, VehicleService, ConfigurationService]
 })
@@ -1396,7 +1497,7 @@ export class ServiceList implements OnInit {
         this.availabilityTimer = setTimeout(async () => {
             const request = ++this.availabilityRequest;
             const start = this.service?.startDate ? new Date(this.service.startDate) : null;
-            const driverIds: number[] = this.service?.driverIds ?? [];
+            const driverIds: number[] = [...(this.service?.driverIds ?? []), ...(this.service?.secondDriverId ? [this.service.secondDriverId] : [])];
             const vehicleIds: number[] = this.service?.vehicleIds ?? [];
             if (!start || Number.isNaN(start.getTime()) || (!driverIds.length && !vehicleIds.length)) {
                 this.availabilityWarnings = [];
@@ -1697,10 +1798,17 @@ export class ServiceList implements OnInit {
                 clientNames: s.clients ? s.clients.map((c: any) => c.name).join(', ') : '',
                 driverNames: s.drivers ? s.drivers.map((d: any) => d.name).join(', ') : '',
                 route: `${s.origin} -> ${s.destination}`,
+                linkedNames: (s.linkedServices ?? []).filter((l: any) => l.status !== 'CANCELLED').flatMap((l: any) => l.clients.map((c: any) => c.name)).join(', '),
+                payers: 1 + (s.linkedServices ?? []).filter((l: any) => l.status !== 'CANCELLED').length,
                 invoiceNumber: s.invoice?.invoiceNumber || '',
                 invoiceId: s.invoiceId,
                 invoice: s.invoice ?? null
             }));
+
+            // En el calendario el viaje aparece una sola vez, con todos los clientes.
+            this.calendarServices = this.services
+                .filter((s: any) => !s.linkedToId)
+                .map((s: any) => (s.linkedNames ? { ...s, clientNames: `${s.clientNames}, ${s.linkedNames}` } : s));
 
             console.log(`[ServiceList] Services loaded: ${this.services.length} services.`);
             this.loadClashes();
@@ -1748,6 +1856,122 @@ export class ServiceList implements OnInit {
         d.setMonth(d.getMonth() - this.selectedPeriod);
         d.setHours(0, 0, 0, 0);
         return d;
+    }
+
+    // --- Moneda, segundo chofer y otros clientes ---
+    calendarServices: Service[] = [];
+    currencyOptions = [{ label: 'Pesos', value: 'ARS' }, { label: 'Dólares (USD)', value: 'USD' }];
+    shareModes = [{ label: 'Porcentaje', value: 'PERCENT' }, { label: 'Monto', value: 'AMOUNT' }];
+    /** Clientes que se agregan al viaje al guardar. Los que ya están son `service.linkedServices`. */
+    extraClients: { clientId: number | null; mode: 'PERCENT' | 'AMOUNT'; value: number | null; billingType: string | null }[] = [];
+    trackIndex = (i: number) => i;
+
+    /** Son casos raros: los campos aparecen recién con el botón chico. */
+    showSecondDriver = false;
+
+    addExtraClient() {
+        // El nuevo arranca igual que el anterior: si se reparte por monto, siguen por monto.
+        this.extraClients.push({ clientId: null, mode: this.extraClients.at(-1)?.mode ?? 'PERCENT', value: null, billingType: null });
+    }
+
+    /** Reparte por igual lo que hoy paga el principal entre él y los que se agregan. */
+    splitEvenly() {
+        const each = Math.floor((this.share / (this.extraClients.length + 1)) * 100) / 100;
+        for (const c of this.extraClients) Object.assign(c, { mode: 'PERCENT', value: each });
+    }
+
+    get isUsd(): boolean { return this.service?.currency === 'USD'; }
+    get cur(): 'ARS' | 'USD' { return this.isUsd ? 'USD' : 'ARS'; }
+    /** Es la parte que paga otro cliente del viaje de otro servicio. */
+    get isLinked(): boolean { return !!this.service?.linkedToId; }
+    /** Qué porcentaje del viaje paga este cliente (100 = todo). */
+    get share(): number { return Number(this.service?.client_share_percentage ?? 100); }
+    get isShared(): boolean { return this.share < 100; }
+
+    /** Por qué no se puede cambiar la moneda (el backend tampoco lo deja). */
+    get currencyLock(): string | null {
+        const s = this.service;
+        if (!s?.id) return null;
+        const where = s.invoiceId ? 'una factura' : s.serviceGroupId ? 'un reporte' : s.settlementId || s.secondSettlementId ? 'una liquidación'
+            : s.linkedToId || s.linkedServices?.length ? 'un viaje con varios clientes' : null;
+        return where ? `La moneda no se puede cambiar: ya está en ${where}.` : null;
+    }
+
+    onCurrencyChange() {
+        // Un monto en pesos no sirve en dólares, ni al revés.
+        this.service.secondDriverAmount = null;
+        for (const c of this.extraClients) c.value = null;
+        if (this.isUsd) this.service.billingType = 'INFORMAL';
+    }
+
+    get secondDriverOptions(): Driver[] { return this.optionsWithout('driver', this.driversList, this.service?.driverIds) as Driver[]; }
+    /** Sin los que ya están en el viaje ni los elegidos en las otras filas. */
+    extraClientOptions(row: number): Client[] {
+        const taken = [
+            ...(this.service?.clientIds ?? []),
+            ...(this.service?.linkedServices ?? []).filter((l: any) => l.status !== 'CANCELLED').flatMap((l: any) => l.clients.map((c: any) => c.id)),
+            ...this.extraClients.filter((c, i) => i !== row && c.clientId).map((c) => c.clientId)
+        ];
+        return this.optionsWithout('client' + row, this.clientsList, taken) as Client[];
+    }
+
+    /** La misma lista mientras no cambie nada: si no, el desplegable se redibuja todo el tiempo. */
+    private optionCache: Record<string, { source: unknown; key: string; list: unknown[] }> = {};
+    private optionsWithout<T extends { id?: number }>(name: string, source: T[], excluded: number[] = []): T[] {
+        const key = (excluded ?? []).join();
+        const cached = this.optionCache[name];
+        if (cached && cached.source === source && cached.key === key) return cached.list as T[];
+        const list = source.filter((x) => !(excluded ?? []).includes(x.id as number));
+        this.optionCache[name] = { source, key, list };
+        return list;
+    }
+
+    driverName(id: number | null | undefined): string {
+        return this.driversList.find((d) => d.id === id)?.name ?? 'Sin chofer';
+    }
+
+    linkedNames(s: any): string { return (s?.clients ?? []).map((c: any) => c.name).join(', '); }
+    linkedTotal(s: any): number { return clientTotal(s); }
+
+    get secondDriverTotal(): number {
+        if (!this.service?.secondDriverId || this.isLinked) return 0;
+        return this.service.secondDriverAmount ?? this.calculateDriverTotal;
+    }
+
+    /** Cuánto pagaría cada uno con lo cargado (sin IVA). El backend hace la cuenta definitiva. */
+    get extraClientsSplit(): { name: string; amount: number }[] {
+        const name = (id: number | null | undefined, other: string) => this.clientsList.find((c) => c.id === id)?.name ?? other;
+        const shared = (this.service?.linkedServices ?? []).filter((l: any) => +l.client_share_percentage < 100);
+        const whole = this.isUsd ? shared.reduce((sum: number, l: any) => sum + Number(l.usd_amount), this.calculateClientNet) : this.wholeClientNet;
+        const rows = this.extraClients.map((c, i) => ({
+            name: name(c.clientId, `Otro cliente ${i + 1}`),
+            amount: c.mode === 'PERCENT' ? Math.round(whole * (c.value ?? 0)) / 100 : (c.value ?? 0),
+            percent: c.mode === 'PERCENT'
+        }));
+        const main = this.calculateClientNet - rows.reduce((sum, r) => sum + (r.percent ? r.amount : 0), 0);
+        return [{ name: name(this.service?.clientIds?.[0], 'Cliente principal'), amount: main }, ...rows];
+    }
+
+    /** Lo que falta o está mal en lo nuevo del formulario, con el campo a corregir. */
+    private extrasError(): { field: string; text: string } | null {
+        const s = this.service;
+        if (s.secondDriverId && !s.driverIds?.length) return { field: 'driverIds', text: 'Falta el chofer principal.' };
+        if (s.secondDriverId && s.driverIds.includes(s.secondDriverId)) return { field: 'secondDriverId', text: 'El segundo chofer tiene que ser otra persona.' };
+        if (this.isLinked) return null;
+        for (const [i, c] of this.extraClients.entries()) {
+            if (!c.clientId) return { field: 'extraClientId' + i, text: 'Falta elegir uno de los otros clientes. Si no va, quitalo.' };
+            if (s.clientIds?.includes(c.clientId)) return { field: 'extraClientId' + i, text: 'Uno de los otros clientes es el mismo que el principal.' };
+            if (!c.value) return { field: 'extraClientValue' + i, text: `Falta cuánto paga ${this.clientsList.find((x) => x.id === c.clientId)?.name}.` };
+        }
+        const percent = this.extraClients.reduce((sum, c) => sum + (c.mode === 'PERCENT' ? (c.value ?? 0) : 0), 0);
+        if (percent && Math.round((this.share - percent) * 100) <= 0) return { field: 'extraClientValue0', text: `Los porcentajes suman ${percent}%: al cliente principal le tiene que quedar una parte (hoy paga el ${this.share}%).` };
+        return null;
+    }
+
+    openLinked(id: number) {
+        const found = this.services.find((s) => s.id === id);
+        if (found) this.editService(found);
+        else this.messageService.add({ severity: 'info', summary: `Servicio #${id}`, detail: 'No está en esta vista. Buscalo en Todos los servicios, con el período completo.' });
     }
 
     findAndOpenService(id: number) {
@@ -1861,6 +2085,8 @@ export class ServiceList implements OnInit {
 
     openNew() {
         this.service = this.getEmptyService();
+        this.extraClients = [];
+        this.showSecondDriver = false;
         this.submitted = false;
 
         this.createReturnTrip = false;
@@ -2008,12 +2234,23 @@ export class ServiceList implements OnInit {
             vehicleIds: [],
             expenses: [],
             clientReimbursables: [],
-            tasks: []
+            tasks: [],
+            currency: 'ARS',
+            usdAmount: null,
+            usdDriverAmount: null,
+            secondDriverId: null,
+            secondDriverAmount: null
         };
     }
 
     editService(service: any) {
         this.selectedConfig = null;
+        this.extraClients = [];
+        this.showSecondDriver = false;
+        // Lo guardado es la suma de los dos choferes; se edita lo de cada uno.
+        const usd = service.currency === 'USD';
+        const secondAmount = Number(service.second_driver_amount ?? 0);
+        const mainAmount = Math.round((Number((usd ? service.usd_driver_amount : service.driver_amount) ?? 0) - secondAmount) * 100) / 100;
         this.service = {
             ...service,
             startDate: new Date(service.startDate),
@@ -2035,7 +2272,12 @@ export class ServiceList implements OnInit {
 
             discountPercentage: service.discount_percentage,
             clientIds: service.clients ? service.clients.map((c: any) => c.id) : [],
-            driverIds: service.drivers ? service.drivers.map((d: any) => d.id) : [],
+            driverIds: service.drivers ? service.drivers.map((d: any) => d.id).filter((id: number) => id !== service.secondDriverId) : [],
+            currency: service.currency ?? 'ARS',
+            usdAmount: usd ? Number(service.usd_amount ?? 0) : null,
+            usdDriverAmount: usd ? mainAmount : null,
+            secondDriverId: service.secondDriverId ?? null,
+            secondDriverAmount: service.secondDriverId && secondAmount !== mainAmount ? secondAmount : null,
             vehicleIds: service.vehicles ? service.vehicles.map((v: any) => v.id) : [],
             expenses: service.expenses || [],
             clientReimbursables: service.clientReimbursables || [],
@@ -2077,8 +2319,9 @@ export class ServiceList implements OnInit {
         if (!hasClient || !hasBasic) return false;
 
         // 3. Check KM
+        // En USD el precio es cerrado y la parte de otro cliente no lleva km: no hacen falta.
         let hasKm = true;
-        if (service.serviceType !== 'OTHER') {
+        if (service.serviceType !== 'OTHER' && service.currency !== 'USD' && !service.linkedToId) {
             hasKm = service.kmTraveled !== undefined && service.kmTraveled !== null && Number(service.kmTraveled) > 0;
         }
 
@@ -2093,8 +2336,11 @@ export class ServiceList implements OnInit {
             total = this.calculateClientTotal;
         } else {
             // Row Context
-            total = Number(service.total_amount || 0);
+            total = clientTotal(service);
         }
+
+        // El chofer y el auto de esa parte están en el servicio principal.
+        if (service.linkedToId) return total > 0;
 
         return hasKm && hasDriver && hasVehicle && total > 0;
 
@@ -2122,7 +2368,7 @@ export class ServiceList implements OnInit {
             const hasTotal = this.calculateClientTotal > 0;
 
             let hasResources = true;
-            if (this.service.serviceType !== 'OTHER') {
+            if (this.service.serviceType !== 'OTHER' && !this.isLinked) {
                 const hasDriver = this.service.driverIds && this.service.driverIds.length > 0;
                 const hasVehicle = this.service.vehicleIds && this.service.vehicleIds.length > 0;
                 hasResources = hasDriver && hasVehicle;
@@ -2144,10 +2390,19 @@ export class ServiceList implements OnInit {
             return;
         }
 
+        const extra = this.extrasError();
+        if (extra) {
+            this.messageService.add({ severity: 'error', summary: 'Revisá los datos', detail: extra.text });
+            document.getElementById(extra.field)?.focus();
+            return;
+        }
+        this.service.extraClients = this.isLinked ? [] : this.extraClients.map((c) => ({ ...c, billingType: c.billingType ?? this.service.billingType }));
+
         try {
             // 2. Determine Status (Auto-promote to PENDING if complete)
             // Logic: If New OR currently CREATED, we try to promote.
-            if (!this.service.id || this.service.status === 'CREATED') {
+            // La parte de otro cliente no: pasa sola cuando pasa el servicio principal.
+            if (!this.isLinked && (!this.service.id || this.service.status === 'CREATED')) {
                 if (this.isDataComplete(this.service)) {
                      this.service.status = 'PENDING';
                 } else {
@@ -2219,7 +2474,7 @@ export class ServiceList implements OnInit {
              this.serviceService.deleteService(service.id).then(() => {
                  this.messageService.add({severity: 'success', summary: 'Eliminado', detail: 'Servicio eliminado'});
                  this.loadAllData();
-             });
+             }).catch((error) => this.messageService.add({severity: 'error', summary: 'Error', detail: error?.error?.error ?? 'No se pudo eliminar el servicio', life: 8000}));
          }
     }
 
@@ -2402,7 +2657,14 @@ export class ServiceList implements OnInit {
         return found ? found.label : type;
     }
 
+    /** Lo que paga este cliente sin IVA, ya con su parte si el viaje se reparte. */
     get calculateClientNet(): number {
+        if (this.isUsd) return this.service.usdAmount || 0;
+        if (this.isLinked) return ((this.service.kmPriceOverride || 0) * this.share) / 100;
+        return (this.wholeClientNet * this.share) / 100;
+    }
+
+    private get wholeClientNet(): number {
         if (this.service.serviceType === 'OTHER') {
             const fixed = this.service.kmPriceOverride || 0;
             let discount = 0;
@@ -2463,6 +2725,7 @@ export class ServiceList implements OnInit {
 
     get calculateClientTotal(): number {
         let total = this.calculateClientNet;
+        if (this.isUsd) return total;
 
         if (!this.legacyNoVat && (this.service.billingType === 'OFFICIAL_A' || this.service.billingType === 'MONOTRIBUTO')) {
              const rate = this.service.taxRatePercentage ?? 21;
@@ -2542,14 +2805,17 @@ export class ServiceList implements OnInit {
     }
 
     get calculateClientTax(): number {
-        if (!this.legacyNoVat && (this.service.billingType === 'OFFICIAL_A' || this.service.billingType === 'MONOTRIBUTO')) {
+        if (!this.isUsd && !this.legacyNoVat && (this.service.billingType === 'OFFICIAL_A' || this.service.billingType === 'MONOTRIBUTO')) {
             const rate = this.service.taxRatePercentage ?? 21;
             return this.calculateClientNet * (rate / 100);
         }
         return 0;
     }
 
+    /** Lo que cobra el chofer principal. */
     get calculateDriverTotal(): number {
+        if (this.isLinked) return 0;
+        if (this.isUsd) return this.service.usdDriverAmount || 0;
         if (this.service.serviceType === 'OTHER') {
             return this.service.driverKmPriceOverride || 0;
         }
@@ -2575,7 +2841,7 @@ export class ServiceList implements OnInit {
         else this.selectedServices.splice(idx, 1);
     }
     summaryDialog: boolean = false;
-    summaryConfig: any = { subtotal: 0, tax: 0, total: 0 };
+    summaryConfig: any = { subtotal: 0, tax: 0, total: 0, currency: 'ARS' };
     reportNotes: string = '';
 
     // Group Notes Editing State
@@ -2615,6 +2881,10 @@ export class ServiceList implements OnInit {
 
     openSummary() {
         if (!this.selectedServices.length) return;
+        if (new Set(this.selectedServices.map((s) => s.currency ?? 'ARS')).size > 1) {
+            this.messageService.add({ severity: 'warn', summary: 'Hay pesos y dólares', detail: 'Un reporte va en una sola moneda: armá uno para los servicios en pesos y otro para los de USD.' });
+            return;
+        }
         this.reportNotes = '';
         this.calculateSummaryTotal();
         this.summaryDialog = true;
@@ -2639,7 +2909,9 @@ export class ServiceList implements OnInit {
             let sTax = 0;
 
             // Prefer DB props if available
-            if (s.net_amount !== undefined) {
+            if (s.currency === 'USD') {
+                 sNet = clientTotal(s);
+            } else if (s.net_amount !== undefined) {
                  sNet = Number(s.net_amount);
                  sTax = Number(s.tax_amount || 0);
             } else {
@@ -2684,6 +2956,7 @@ export class ServiceList implements OnInit {
             tax += sTax;
         });
 
+        this.summaryConfig.currency = this.selectedServices[0]?.currency ?? 'ARS';
         this.summaryConfig.subtotal = subtotal;
         this.summaryConfig.tax = tax;
         this.summaryConfig.total = subtotal + tax;
@@ -2719,6 +2992,7 @@ export class ServiceList implements OnInit {
     }
 
     getServiceNet(service: any): number {
+        if (service.currency === 'USD') return clientTotal(service);
         if (service.net_amount && Number(service.net_amount) > 0) {
             return Number(service.net_amount);
         }
@@ -2738,7 +3012,8 @@ export class ServiceList implements OnInit {
 
         // Flow: CREATED -> PENDING -> [PENDING_DETAILS] -> [PENDING_INVOICE] -> [INVOICED] -> PAYMENT_PENDING -> PAID
 
-        if (current === 'CREATED') return 'PENDING';
+        // La parte de otro cliente pasa a Pendiente sola, con el servicio principal.
+        if (current === 'CREATED') return service.linkedToId ? null : 'PENDING';
 
         if (current === 'PENDING') {
             if (sendDetails) return 'PENDING_DETAILS';
@@ -2980,6 +3255,7 @@ export class ServiceList implements OnInit {
         DETAILS: 'Envío de detalles',
         ASSISTANT: 'Asistente IA',
         CREATE: 'Alta',
+        TRIP: 'Siguió al servicio principal',
         AUDIT: 'Registro anterior'
     };
 
