@@ -25,6 +25,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.14.0',
+        date: '2026-12-26',
+        title: 'Un solo reporte con pesos y dólares',
+        changes: [
+            { kind: 'nuevo', text: 'Un reporte puede juntar servicios en pesos y en dólares del mismo cliente. El resumen y el PDF muestran un total para cada moneda, sin sumarlos.' },
+            { kind: 'importante', text: 'Los servicios que llevan factura no pueden ir en un reporte con dólares: el sistema avisa cuáles son y van en un reporte aparte.' },
+            { kind: 'importante', text: 'Si el cliente paga primero una de las dos monedas, marcá esos servicios como pagados con la flecha verde. El reporte pasa a Pagado cuando se cobra todo.' }
+        ]
+    },
+    {
         version: '2.13.2',
         date: '2026-12-26',
         title: 'Varios clientes: el detalle también pasa a todos',

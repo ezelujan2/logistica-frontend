@@ -1173,17 +1173,21 @@ export function inDateRange(value: any, range: any): boolean {
                         <p-divider></p-divider>
 
                         <div class="flex flex-col gap-2">
-                             <div class="flex justify-between">
+                             <div class="flex justify-between" *ngIf="summaryConfig.hasPesos">
                                  <span>Subtotal:</span>
-                                 <span>{{ summaryConfig.subtotal | money: summaryConfig.currency }}</span>
+                                 <span>{{ summaryConfig.subtotal | money }}</span>
                              </div>
                               <div class="flex justify-between text-blue-600" *ngIf="summaryConfig.tax > 0">
                                   <span>IVA:</span>
-                                  <span>+ {{ summaryConfig.tax | money: summaryConfig.currency }}</span>
+                                  <span>+ {{ summaryConfig.tax | money }}</span>
                               </div>
-                             <div class="flex justify-between font-bold text-xl mt-2 p-2 bg-gray-100 dark:bg-surface-700 rounded">
-                                 <span>Total:</span>
-                                 <span>{{ summaryConfig.total | money: summaryConfig.currency }}</span>
+                             <div class="flex justify-between font-bold text-xl mt-2 p-2 bg-gray-100 dark:bg-surface-700 rounded" *ngIf="summaryConfig.hasPesos">
+                                 <span>{{ summaryConfig.usd === null ? 'Total:' : 'Total en pesos:' }}</span>
+                                 <span>{{ summaryConfig.total | money }}</span>
+                             </div>
+                             <div class="flex justify-between font-bold text-xl mt-2 p-2 bg-gray-100 dark:bg-surface-700 rounded" *ngIf="summaryConfig.usd !== null">
+                                 <span>{{ summaryConfig.hasPesos ? 'Total en USD:' : 'Total:' }}</span>
+                                 <span>{{ summaryConfig.usd | money: 'USD' }}</span>
                              </div>
                         </div>
                     </div>
@@ -2863,7 +2867,7 @@ export class ServiceList implements OnInit {
         else this.selectedServices.splice(idx, 1);
     }
     summaryDialog: boolean = false;
-    summaryConfig: any = { subtotal: 0, tax: 0, total: 0, currency: 'ARS' };
+    summaryConfig: { subtotal: number; tax: number; total: number; hasPesos: boolean; usd: number | null } = { subtotal: 0, tax: 0, total: 0, hasPesos: true, usd: null };
     reportNotes: string = '';
 
     // Group Notes Editing State
@@ -2903,8 +2907,10 @@ export class ServiceList implements OnInit {
 
     openSummary() {
         if (!this.selectedServices.length) return;
-        if (new Set(this.selectedServices.map((s) => s.currency ?? 'ARS')).size > 1) {
-            this.messageService.add({ severity: 'warn', summary: 'Hay pesos y dólares', detail: 'Un reporte va en una sola moneda: armá uno para los servicios en pesos y otro para los de USD.' });
+        // Pesos y dólares pueden ir juntos, salvo que haya algo para facturar (el backend tampoco lo deja).
+        const billable = this.selectedServices.filter((s: any) => s.currency !== 'USD' && (s.billingType !== 'INFORMAL' || s.invoiceId));
+        if (billable.length && this.selectedServices.some((s) => s.currency === 'USD')) {
+            this.messageService.add({ severity: 'warn', summary: 'Hay dólares y servicios para facturar', detail: `Los servicios en USD no se facturan: armá un reporte aparte para los que llevan factura (${billable.map((s) => '#' + s.id).join(', ')}).`, life: 8000 });
             return;
         }
         this.reportNotes = '';
@@ -2915,8 +2921,10 @@ export class ServiceList implements OnInit {
     calculateSummaryTotal() {
         let subtotal = 0;
         let tax = 0;
+        const inUsd = this.selectedServices.filter((s) => s.currency === 'USD');
 
         this.selectedServices.forEach((s: any) => {
+            if (s.currency === 'USD') return; // va en su propio total
             // Logic to calculate Net and Tax for each service
             // Note: If using Row Data, s.total_amount might handle it?
             // BUT backend update logic puts Total = Net + Tax.
@@ -2931,9 +2939,7 @@ export class ServiceList implements OnInit {
             let sTax = 0;
 
             // Prefer DB props if available
-            if (s.currency === 'USD') {
-                 sNet = clientTotal(s);
-            } else if (s.net_amount !== undefined) {
+            if (s.net_amount !== undefined) {
                  sNet = Number(s.net_amount);
                  sTax = Number(s.tax_amount || 0);
             } else {
@@ -2978,7 +2984,8 @@ export class ServiceList implements OnInit {
             tax += sTax;
         });
 
-        this.summaryConfig.currency = this.selectedServices[0]?.currency ?? 'ARS';
+        this.summaryConfig.hasPesos = inUsd.length < this.selectedServices.length;
+        this.summaryConfig.usd = inUsd.length ? inUsd.reduce((sum, s) => sum + clientTotal(s), 0) : null;
         this.summaryConfig.subtotal = subtotal;
         this.summaryConfig.tax = tax;
         this.summaryConfig.total = subtotal + tax;

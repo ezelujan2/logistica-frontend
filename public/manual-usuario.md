@@ -145,7 +145,7 @@ Para trabajos con precio cerrado, elegí el tipo "Otro": en lugar de km y horas 
 
 En "Moneda" elegí "Dólares (USD)". En lugar de la tarifa aparecen dos montos cerrados: "Paga el cliente" y "Cobra el chofer". Los km se pueden cargar, pero no cambian el precio.
 
-- No se facturan: el reporte sale en USD y el servicio pasa a Pendiente Pago.
+- No se facturan: al armar el reporte, el servicio pasa a Pendiente Pago. Pueden ir en el mismo reporte que los de pesos sin factura, con un total para cada moneda (sección 6).
 - No suman en Estadísticas. Se ven aparte, en la línea "En dólares" (sección 14).
 - Los gastos y los reintegros siguen siendo en pesos. En el reporte, los reintegros salen en un total aparte.
 - Si el cliente paga en pesos, cargá el servicio en pesos.
@@ -263,7 +263,7 @@ Después de armarlo, los servicios a facturar pasan a A Facturar y los informale
 ### El sistema no deja armar el reporte si…
 
 - Hay servicios de distintos clientes.
-- Hay servicios en pesos y en dólares: va un reporte para cada moneda.
+- Hay servicios en dólares junto con otros que se facturan: los que llevan factura van en un reporte aparte. Los de pesos sin factura sí pueden ir con los de dólares, y el reporte muestra un total para cada moneda.
 - Algún servicio ya está en otro reporte.
 - Algún servicio está pagado, cancelado o todavía en Creado.
 
