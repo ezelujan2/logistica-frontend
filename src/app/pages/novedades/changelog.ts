@@ -25,6 +25,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.13.2',
+        date: '2026-12-26',
+        title: 'Varios clientes: el detalle también pasa a todos',
+        changes: [
+            { kind: 'correccion', text: 'Viajes con varios clientes: al cambiar en el servicio principal el detalle, el tipo de servicio o el tipo de vehículo, ahora cambian también en los de los otros clientes, y se rehacen sus reportes. Antes pasaban sólo la fecha y el recorrido.' },
+            { kind: 'mejora', text: 'En la parte de otro cliente esos datos se ven, pero se cambian en el servicio principal. Los comentarios que salen en el reporte siguen siendo de cada cliente.' },
+            { kind: 'correccion', text: 'Si cambia el monto que paga otro cliente, el reporte del cliente principal se actualiza en el momento.' },
+            { kind: 'importante', text: 'Si un viaje quedó con el detalle viejo en alguno de los clientes, abrí el servicio principal y guardalo: se corrige solo.' }
+        ]
+    },
+    {
         version: '2.13.1',
         date: '2026-12-26',
         title: 'Varios clientes por monto: al principal le queda el resto',

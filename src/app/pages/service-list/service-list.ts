@@ -473,7 +473,7 @@ export function inDateRange(value: any, range: any): boolean {
                     <!-- La parte de otro cliente: el viaje (km, chofer, auto) está en el principal -->
                     <div *ngIf="isLinked" class="flex flex-wrap items-center gap-2 p-3 mb-4 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800 text-sm text-blue-800 dark:text-blue-200">
                         <i class="pi pi-link"></i>
-                        <span class="flex-1">Es la parte que paga este cliente del <b>viaje #{{ service.linkedToId }}</b> ({{ linkedNames(service.linkedTo) }}). La fecha, el recorrido, los km, el chofer y el auto se cargan en ese servicio.<ng-container *ngIf="service.status === 'CREATED'"> Cuando ese pase a Pendiente, este pasa solo.</ng-container></span>
+                        <span class="flex-1">Es la parte que paga este cliente del <b>viaje #{{ service.linkedToId }}</b> ({{ linkedNames(service.linkedTo) }}). La fecha, el recorrido, el detalle, los km, el chofer y el auto se cargan en ese servicio. Los comentarios son de cada cliente.<ng-container *ngIf="service.status === 'CREATED'"> Cuando ese pase a Pendiente, este pasa solo.</ng-container></span>
                         <p-button label="Abrir el principal" icon="pi pi-external-link" size="small" [outlined]="true" (click)="openLinked(service.linkedToId)" />
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -494,7 +494,7 @@ export function inDateRange(value: any, range: any): boolean {
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="serviceType">Tipo de Servicio</label>
-                                        <p-select [options]="serviceTypes" [(ngModel)]="service.serviceType" [disabled]="billedLocked" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full"></p-select>
+                                        <p-select [options]="serviceTypes" [(ngModel)]="service.serviceType" [disabled]="billedLocked || isLinked" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full"></p-select>
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="status">Estado</label>
@@ -529,7 +529,7 @@ export function inDateRange(value: any, range: any): boolean {
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="vehicleTypeRequested">Tipo de Vehículo (para Voucher)</label>
-                                        <p-select [options]="vehicleTypes" [(ngModel)]="service.vehicleTypeRequested" appendTo="body" styleClass="w-full" placeholder="Sin especificar" [showClear]="true"></p-select>
+                                        <p-select [options]="vehicleTypes" [(ngModel)]="service.vehicleTypeRequested" [disabled]="isLinked" appendTo="body" styleClass="w-full" placeholder="Sin especificar" [showClear]="true"></p-select>
                                     </div>
                                     <div class="grid grid-cols-12 gap-4" *ngIf="service.serviceType !== 'OTHER' && !isLinked">
                                         <div class="col-span-12 md:col-span-4 flex flex-col gap-2">
@@ -561,7 +561,7 @@ export function inDateRange(value: any, range: any): boolean {
                                     </div>
                                     <div class="flex flex-col gap-2">
                                         <label for="details">Detalles Adicionales</label>
-                                        <textarea pTextarea [(ngModel)]="service.details" rows="3" class="w-full"></textarea>
+                                        <textarea pTextarea [(ngModel)]="service.details" [disabled]="isLinked" rows="3" class="w-full"></textarea>
                                     </div>
                                      <div class="flex flex-col gap-2 mt-4">
                                          <label for="notes" class="font-bold text-blue-600 dark:text-blue-400">Comentarios (Visibles en el Reporte PDF)</label>
