@@ -25,6 +25,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.13.1',
+        date: '2026-12-26',
+        title: 'Varios clientes por monto: al principal le queda el resto',
+        changes: [
+            { kind: 'correccion', text: 'Viajes con varios clientes que pagan un monto: ahora ese monto se resta del total del viaje y el cliente principal paga el resto. Por ejemplo, en un viaje de $900.000 donde uno paga $150.000 y otro $600.000, al principal le quedan $150.000. Antes quedaba con los $900.000.' },
+            { kind: 'mejora', text: 'Al agregar otros clientes, el formulario muestra el total del viaje y cuánto le queda a cada uno mientras cargás.' },
+            { kind: 'importante', text: 'Si cargaste un viaje con montos en la 2.13.0, abrí el servicio principal, revisá el total y guardalo: se corrige solo.' }
+        ]
+    },
+    {
         version: '2.13.0',
         date: '2026-12-24',
         title: 'Servicios en dólares, dos choferes y varios clientes',

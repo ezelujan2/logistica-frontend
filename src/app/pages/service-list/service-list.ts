@@ -661,11 +661,15 @@ export function inDateRange(value: any, range: any): boolean {
                                     </div>
                                     <!-- Cómo queda repartido -->
                                     <div *ngIf="extraClients.length" class="flex flex-col gap-1 text-sm p-3 rounded-lg bg-surface-100 dark:bg-surface-800" aria-live="polite">
+                                        <div class="flex justify-between gap-3 pb-1 border-b border-surface">
+                                            <span>Total del viaje</span>
+                                            <b class="whitespace-nowrap">{{ tripNet | money: cur }}</b>
+                                        </div>
                                         <div *ngFor="let r of extraClientsSplit; trackBy: trackIndex" class="flex justify-between gap-3">
                                             <span class="truncate">{{ r.name }}</span>
                                             <b class="whitespace-nowrap" [class.text-red-500]="r.amount < 0">{{ r.amount | money: cur }}</b>
                                         </div>
-                                        <small class="text-muted-color">{{ isUsd ? 'Lo que paga cada uno.' : 'Lo que paga cada uno, sin IVA.' }} El monto fijo se suma al viaje; el porcentaje lo reparte.</small>
+                                        <small class="text-muted-color">{{ isUsd ? '' : 'Sin IVA. ' }}Lo que pagan los otros clientes sale del total; el principal paga el resto.</small>
                                     </div>
                                 </div>
                             </p-panel>
@@ -674,7 +678,7 @@ export function inDateRange(value: any, range: any): boolean {
                             <p-panel header="Precio en USD" *ngIf="isUsd">
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div class="flex flex-col gap-2">
-                                        <label for="usdAmount">Paga el cliente</label>
+                                        <label for="usdAmount">{{ service.linkedServices?.length ? 'Paga el cliente principal' : extraClients.length ? 'Total del viaje' : 'Paga el cliente' }}</label>
                                         <p-inputNumber [(ngModel)]="service.usdAmount" inputId="usdAmount" mode="currency" currency="USD" currencyDisplay="code" locale="es-AR" [min]="0" styleClass="w-full" inputStyleClass="w-full"></p-inputNumber>
                                     </div>
                                     <div class="flex flex-col gap-2" *ngIf="!isLinked">
@@ -1876,7 +1880,8 @@ export class ServiceList implements OnInit {
 
     /** Reparte por igual lo que hoy paga el principal entre él y los que se agregan. */
     splitEvenly() {
-        const each = Math.floor((this.share / (this.extraClients.length + 1)) * 100) / 100;
+        const available = this.tripNet ? (this.netBeforeExtras / this.tripNet) * 100 : this.share;
+        const each = Math.floor((available / (this.extraClients.length + 1)) * 100) / 100;
         for (const c of this.extraClients) Object.assign(c, { mode: 'PERCENT', value: each });
     }
 
@@ -1941,16 +1946,23 @@ export class ServiceList implements OnInit {
     /** Cuánto pagaría cada uno con lo cargado (sin IVA). El backend hace la cuenta definitiva. */
     get extraClientsSplit(): { name: string; amount: number }[] {
         const name = (id: number | null | undefined, other: string) => this.clientsList.find((c) => c.id === id)?.name ?? other;
-        const shared = (this.service?.linkedServices ?? []).filter((l: any) => +l.client_share_percentage < 100);
-        const whole = this.isUsd ? shared.reduce((sum: number, l: any) => sum + Number(l.usd_amount), this.calculateClientNet) : this.wholeClientNet;
-        const rows = this.extraClients.map((c, i) => ({
-            name: name(c.clientId, `Otro cliente ${i + 1}`),
-            amount: c.mode === 'PERCENT' ? Math.round(whole * (c.value ?? 0)) / 100 : (c.value ?? 0),
-            percent: c.mode === 'PERCENT'
-        }));
-        const main = this.calculateClientNet - rows.reduce((sum, r) => sum + (r.percent ? r.amount : 0), 0);
-        return [{ name: name(this.service?.clientIds?.[0], 'Cliente principal'), amount: main }, ...rows];
+        return [
+            { name: name(this.service?.clientIds?.[0], 'Cliente principal'), amount: this.netBeforeExtras - this.extrasTotal },
+            ...(this.service?.linkedServices ?? []).map((l: any) => ({ name: this.linkedNames(l), amount: Number(this.isUsd ? l.usd_amount : l.net_amount) })),
+            ...this.extraClients.map((c, i) => ({ name: name(c.clientId, `Otro cliente ${i + 1}`), amount: this.extraAmount(c) }))
+        ];
     }
+
+    /** El viaje entero sin IVA. En dólares el principal guarda sólo su parte: el total es la suma. */
+    get tripNet(): number {
+        if (!this.isUsd) return this.wholeClientNet;
+        return (this.service?.linkedServices ?? []).reduce((sum: number, l: any) => sum + Number(l.usd_amount), this.netBeforeExtras);
+    }
+
+    private extraAmount(c: { mode: 'PERCENT' | 'AMOUNT'; value: number | null }): number {
+        return c.mode === 'PERCENT' ? Math.round(this.tripNet * (c.value ?? 0)) / 100 : (c.value ?? 0);
+    }
+    private get extrasTotal(): number { return this.extraClients.reduce((sum, c) => sum + this.extraAmount(c), 0); }
 
     /** Lo que falta o está mal en lo nuevo del formulario, con el campo a corregir. */
     private extrasError(): { field: string; text: string } | null {
@@ -1965,6 +1977,9 @@ export class ServiceList implements OnInit {
         }
         const percent = this.extraClients.reduce((sum, c) => sum + (c.mode === 'PERCENT' ? (c.value ?? 0) : 0), 0);
         if (percent && Math.round((this.share - percent) * 100) <= 0) return { field: 'extraClientValue0', text: `Los porcentajes suman ${percent}%: al cliente principal le tiene que quedar una parte (hoy paga el ${this.share}%).` };
+        if (this.extraClients.length && this.tripNet > 0 && Math.round((this.netBeforeExtras - this.extrasTotal) * 100) <= 0) {
+            return { field: 'extraClientValue0', text: 'Los otros clientes pagan todo el viaje o más: al cliente principal le tiene que quedar una parte. Revisá el total o los montos.' };
+        }
         return null;
     }
 
@@ -2659,9 +2674,16 @@ export class ServiceList implements OnInit {
 
     /** Lo que paga este cliente sin IVA, ya con su parte si el viaje se reparte. */
     get calculateClientNet(): number {
+        return this.isLinked ? this.netBeforeExtras : Math.max(0, this.netBeforeExtras - this.extrasTotal);
+    }
+
+    /** Lo que paga hoy este cliente, antes de restar a los que se están agregando. */
+    private get netBeforeExtras(): number {
         if (this.isUsd) return this.service.usdAmount || 0;
         if (this.isLinked) return ((this.service.kmPriceOverride || 0) * this.share) / 100;
-        return (this.wholeClientNet * this.share) / 100;
+        // Los que pagan un monto fijo se restan del total; al principal le queda el resto.
+        const fixed = (this.service.linkedServices ?? []).reduce((sum: number, l: any) => sum + (+l.client_share_percentage < 100 ? 0 : Number(l.net_amount)), 0);
+        return Math.max(0, (this.wholeClientNet * this.share) / 100 - fixed);
     }
 
     private get wholeClientNet(): number {

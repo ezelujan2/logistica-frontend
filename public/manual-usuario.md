@@ -160,14 +160,14 @@ Tocá "+ Segundo chofer", al lado de Chofer, y elegilo. En "Cobra el segundo cho
 Cargá el viaje una sola vez, con el cliente principal, y tocá "+ Otro cliente", al lado de Clientes. Con "Agregar otro cliente" sumás los que hagan falta. Elegí cada cliente y cómo paga:
 
 - **Porcentaje:** el precio del viaje se reparte. Con 40%, ese cliente paga el 40% y el principal el 60%. "Partes iguales" lo divide entre todos.
-- **Monto:** ese cliente paga ese monto, aparte de lo que paga el principal.
+- **Monto:** ese cliente paga ese monto y el principal paga el resto. En un viaje de $900.000 donde uno paga $150.000 y otro $600.000, al principal le quedan $150.000. Los montos van sin IVA.
 
-Abajo se ve cuánto paga cada uno. Al guardar se crea un servicio para cada cliente, con su total, su reporte y su factura. En la tabla, la columna Tipo muestra "Viaje #" con el número del principal; si lo tocás, se abre. La fecha, el recorrido, los km, el chofer y el auto están en el servicio principal; si cambian ahí, la fecha y el recorrido cambian en todos. En el calendario se ve un solo viaje, con todos los clientes.
+El precio que cargás es siempre el del viaje entero. Abajo se ve el total y cuánto paga cada uno. Al principal le tiene que quedar una parte: si los otros pagan todo o más, no se puede guardar. Al guardar se crea un servicio para cada cliente, con su total, su reporte y su factura. En la tabla, la columna Tipo muestra "Viaje #" con el número del principal; si lo tocás, se abre. La fecha, el recorrido, los km, el chofer y el auto están en el servicio principal; si cambian ahí, la fecha y el recorrido cambian en todos. En el calendario se ve un solo viaje, con todos los clientes.
 
 - **Estados:** cuando el principal pasa de Creado a Pendiente, pasan todos. Desde Pendiente, cada uno avanza por su lado, porque se cobran por separado.
 - **Cancelar:** si cancelás el principal, se cancelan los que estén en Creado o Pendiente; si lo reactivás, vuelven. Los que ya avanzaron no cambian: revisalos a mano. Cancelar el de un solo cliente no cambia lo que pagan los demás.
-- **Precio:** si está repartido por porcentaje, se cambia en el principal y se recalculan todos. Si uno ya está facturado o pagado, no se puede cambiar.
-- **Sacar a un cliente:** borrá su servicio. Si pagaba un porcentaje, su parte vuelve al principal.
+- **Precio:** si está repartido por porcentaje, se cambia en el principal y se recalculan todos. Si uno ya está facturado o pagado, no se puede cambiar. Si los otros pagan un monto, cambia sólo lo que paga el principal; y si cambiás el monto de uno, la diferencia la paga el principal.
+- **Sacar a un cliente:** borrá su servicio. Su parte vuelve al principal.
 
 ### Estado inicial
 
