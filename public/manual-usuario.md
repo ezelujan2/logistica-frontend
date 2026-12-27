@@ -145,9 +145,12 @@ Para trabajos con precio cerrado, elegí el tipo "Otro": en lugar de km y horas 
 
 En "Moneda" elegí "Dólares (USD)". En lugar de la tarifa aparecen dos montos cerrados: "Paga el cliente" y "Cobra el chofer". Los km se pueden cargar, pero no cambian el precio.
 
+En "Al chofer le pago en" elegí "Dólares" o "Pesos". Si cambiás la moneda, el monto se borra y hay que cargarlo de nuevo: el sistema no convierte. Con dos choferes, los dos cobran en la misma moneda. Cuando el servicio ya está en una liquidación, no se puede cambiar.
+
 - No se facturan: al armar el reporte, el servicio pasa a Pendiente Pago. Pueden ir en el mismo reporte que los de pesos sin factura, con un total para cada moneda (sección 6).
-- No suman en Estadísticas. Se ven aparte, en la línea "En dólares" (sección 14).
-- Los gastos y los reintegros siguen siendo en pesos. En el reporte, los reintegros salen en un total aparte.
+- No suman en Estadísticas. Se ven aparte, en la línea "En dólares" (sección 14). Lo que se le paga en pesos al chofer también va ahí y no se resta de la ganancia en pesos.
+- Los gastos a reembolsar por el cliente pueden ser en pesos o en dólares: elegí "$" o "USD" al lado del monto. En el reporte salen aparte, con un total para cada moneda.
+- Los gastos extra, incluidos los que pagó el chofer, son siempre en pesos.
 - Si el cliente paga en pesos, cargá el servicio en pesos.
 - La moneda no se puede cambiar cuando el servicio ya está en un reporte, una liquidación o una factura, o si el viaje lo pagan varios clientes.
 
@@ -493,7 +496,7 @@ La liquidación calcula cuánto se le paga a un chofer: sus viajes, menos los ad
 5. Revisá el total y escribí las "Observaciones (Para el reporte)" si las hay.
 6. Tocá "Generar Liquidación". Recibe un código (LIQ-fecha-número).
 
-Si el chofer tiene servicios en dólares, van en la misma liquidación, con su propio total: "A Pagar" muestra los pesos y, aparte, los dólares. No se suman entre sí. Los adelantos y los gastos se descuentan o suman sólo en los pesos. Si en un viaje fueron dos choferes, cada uno ve sólo su parte.
+Si el chofer cobra servicios en dólares, van en la misma liquidación, con su propio total: "A Pagar" muestra los pesos y, aparte, los dólares. No se suman entre sí. Los servicios en dólares que se le pagan en pesos se suman a los pesos. Los adelantos y los gastos se descuentan o suman sólo en los pesos. Si en un viaje fueron dos choferes, cada uno ve sólo su parte.
 
 ### Después de generarla
 
@@ -673,7 +676,7 @@ La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánt
 | Ranking Vehículos | Rentabilidad de cada auto |
 | Tipos de Servicio | Distribución por tipo |
 | Resumen de Gastos | Gastos por tipo |
-| En dólares | Sólo si hubo servicios en USD: lo cobrado, lo pendiente de cobro y lo que va a los choferes. No suma en ningún otro número |
+| En dólares | Sólo si hubo servicios en USD: lo cobrado, lo pendiente de cobro y lo que va a los choferes, en dólares y en pesos. No suma en ningún otro número |
 | Kilómetros por mes | Los km de cada mes del año elegido al lado de los del año anterior, con los mismos filtros. Arriba dice cuántos km van en el año contra los mismos meses del año pasado; al pasar el mouse por un mes, la diferencia de ese mes. "Ver tabla" muestra los números |
 
 ### Más detalle

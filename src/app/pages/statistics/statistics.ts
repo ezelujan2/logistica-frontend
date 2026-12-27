@@ -159,7 +159,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
             <span class="font-semibold">En dólares <span class="font-normal text-muted-color">({{ generalStats.usd.count }} servicios, no suman en los números en pesos)</span></span>
             <span>Cobrado: <b>{{ generalStats.usd.collected | money: 'USD' }}</b></span>
             <span>Pendiente de cobro: <b>{{ generalStats.usd.pending | money: 'USD' }}</b></span>
-            <span>A choferes: <b>{{ generalStats.usd.drivers | money: 'USD' }}</b></span>
+            <span>A choferes: <b>{{ generalStats.usd.drivers | money: 'USD' }}<ng-container *ngIf="generalStats.usd.driversPesos"> y {{ generalStats.usd.driversPesos | money }}</ng-container></b></span>
         </div>
 
         <!-- KPI Cards -->
@@ -750,6 +750,7 @@ export class StatisticsComponent implements OnInit {
                           { Concepto: 'Cobrado en USD', Valor: Number(g.usd.collected) },
                           { Concepto: 'Pendiente de cobro en USD', Valor: Number(g.usd.pending) },
                           { Concepto: 'A choferes en USD', Valor: Number(g.usd.drivers) },
+                          { Concepto: 'A choferes en pesos por servicios en USD', Valor: Number(g.usd.driversPesos ?? 0) },
                       ] : []),
                       { Concepto: 'Facturación por km', Valor: Number(g.revenuePerKm ?? 0) },
                       { Concepto: 'Costo operativo por km', Valor: Number(g.costPerKm ?? 0) },

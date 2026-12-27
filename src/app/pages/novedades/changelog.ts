@@ -25,6 +25,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.15.0',
+        date: '2026-12-27',
+        title: 'Servicios en dólares: chofer en pesos y reembolsos en USD',
+        changes: [
+            { kind: 'nuevo', text: 'En un servicio en dólares podés elegir si al chofer le pagás en dólares o en pesos. Si es en pesos, en su liquidación se suma a los pesos.' },
+            { kind: 'nuevo', text: 'En un servicio en dólares, cada gasto a reembolsar por el cliente puede ser en pesos o en dólares. El reporte los muestra en tablas separadas, con un total para cada moneda.' },
+            { kind: 'importante', text: 'Lo que se le paga en pesos al chofer por un servicio en dólares no se resta de la ganancia en pesos: se ve en Estadísticas, en la línea "En dólares".' }
+        ]
+    },
+    {
         version: '2.14.0',
         date: '2026-12-26',
         title: 'Un solo reporte con pesos y dólares',

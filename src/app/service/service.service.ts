@@ -12,6 +12,7 @@ export interface ClientReimbursable {
   id?: number;
   description: string;
   amount: number;
+  currency?: 'ARS' | 'USD';
   photoUrls?: string[];
   serviceId?: number;
 }
@@ -75,6 +76,8 @@ export interface Service {
   currency?: 'ARS' | 'USD';
   usd_amount?: number;
   usd_driver_amount?: number;
+  /** Servicio en USD con el chofer en pesos: su pago va en driver_amount. */
+  driver_in_pesos?: boolean;
   /** El pago a choferes guardado es la suma de los dos; este es el del segundo. */
   secondDriverId?: number | null;
   second_driver_amount?: number;

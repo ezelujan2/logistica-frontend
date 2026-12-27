@@ -770,7 +770,7 @@ export class Dashboard implements OnInit {
     private readonly FIELD_LABELS: Record<string, string> = {
         status: 'Estado', invoiceNumber: 'Nro. Factura',
         total_amount: 'Total', net_amount: 'Neto', tax_amount: 'IVA',
-        currency: 'Moneda', usd_amount: 'Total USD', usd_driver_amount: 'Monto Chofer USD', second_driver_amount: 'Parte del segundo chofer',
+        currency: 'Moneda', usd_amount: 'Total USD', usd_driver_amount: 'Monto Chofer USD', driver_in_pesos: 'Al chofer se le paga en pesos', second_driver_amount: 'Parte del segundo chofer',
         driver_amount: 'Monto Chofer', discount_percentage: 'Descuento %',
         startDate: 'Fecha Inicio', endDate: 'Fecha Fin',
         origin: 'Origen', destination: 'Destino',

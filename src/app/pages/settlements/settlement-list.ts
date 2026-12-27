@@ -118,7 +118,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, SETTLEMENT_STATUS_LABELS, lab
                                       <td class="font-bold text-green-600">
                                           <!-- Assuming we saved driver amount in service.driver_amount or calculate it -->
                                           <!-- Backend returns driver_amount field -->
-                                          {{ (service.driver_amount || 0) | money: service.currency }}
+                                          {{ (service.driver_amount || 0) | money: service.driver_currency }}
                                           <div *ngIf="service.secondDriverId" class="text-xs font-normal text-muted-color">Fue con otro chofer: es su parte</div>
                                       </td>
                                   </tr>
@@ -480,11 +480,11 @@ export class SettlementList implements OnInit {
 
     calculateTotal() {
         this.totalUsd = this.pendingServices
-            .filter(s => s.selected && s.currency === 'USD')
+            .filter(s => s.selected && s.driver_currency === 'USD')
             .reduce((sum, s) => sum + Number(s.driver_amount || 0), 0);
 
         this.totalServices = this.pendingServices
-            .filter(s => s.selected && s.currency !== 'USD')
+            .filter(s => s.selected && s.driver_currency !== 'USD')
             .reduce((sum, s) => sum + Number(s.driver_amount || 0), 0);
 
         this.totalAdvances = this.pendingAdvances
@@ -597,7 +597,7 @@ export class SettlementList implements OnInit {
         this.viewMode = 'DETAILS';
 
         // Calculate totals for display
-        this.totalServices = settlement.services.filter((s: any) => s.currency !== 'USD').reduce((sum: number, s: any) => sum + Number(s.driver_amount || 0), 0);
+        this.totalServices = settlement.services.filter((s: any) => s.driver_currency !== 'USD').reduce((sum: number, s: any) => sum + Number(s.driver_amount || 0), 0);
         this.totalUsd = Number(settlement.usd_total || 0);
         this.totalAdvances = settlement.advances.reduce((sum: number, a: any) => sum + Number(a.amount || 0), 0);
 
