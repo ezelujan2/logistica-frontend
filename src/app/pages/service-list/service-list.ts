@@ -333,9 +333,10 @@ export function inDateRange(value: any, range: any): boolean {
                         <th pSortableColumn="clientNames" style="min-width: 10rem">
                              <div class="flex items-center gap-2">
                                 Clientes <p-sortIcon field="clientNames" />
+                                <!-- appendTo="self": con "body", PrimeNG 21 toma el clic en la lista como afuera del filtro y lo cierra. -->
                                 <p-columnFilter field="clientNames" matchMode="in" display="menu" [showMatchModes]="false" [showOperator]="false" [showAddButton]="false">
                                     <ng-template pTemplate="filter" let-value let-filter="filterCallback">
-                                        <p-multiSelect [ngModel]="value" [options]="clientFilterOptions" placeholder="Tipos" (onChange)="filter($event.value)" optionLabel="name" optionValue="value" appendTo="body" display="chip">
+                                        <p-multiSelect [ngModel]="value" [options]="clientFilterOptions" placeholder="Elegir clientes" (onChange)="filter($event.value)" optionLabel="name" optionValue="value" appendTo="self" [panelStyle]="{ 'min-width': '16rem' }" display="chip">
                                              <ng-template let-option pTemplate="item">
                                                 <div class="inline-block vertical-align-middle">
                                                     <span>{{option.name}}</span>
@@ -351,7 +352,7 @@ export function inDateRange(value: any, range: any): boolean {
                                 Choferes <p-sortIcon field="driverNames" />
                                  <p-columnFilter field="driverNames" matchMode="in" display="menu" [showMatchModes]="false" [showOperator]="false" [showAddButton]="false">
                                     <ng-template pTemplate="filter" let-value let-filter="filterCallback">
-                                        <p-multiSelect [ngModel]="value" [options]="driverFilterOptions" placeholder="Tipos" (onChange)="filter($event.value)" optionLabel="name" optionValue="value" appendTo="body" display="chip">
+                                        <p-multiSelect [ngModel]="value" [options]="driverFilterOptions" placeholder="Elegir choferes" (onChange)="filter($event.value)" optionLabel="name" optionValue="value" appendTo="self" [panelStyle]="{ 'min-width': '16rem' }" display="chip">
                                              <ng-template let-option pTemplate="item">
                                                 <div class="inline-block vertical-align-middle">
                                                     <span>{{option.name}}</span>
@@ -367,7 +368,7 @@ export function inDateRange(value: any, range: any): boolean {
                                 Estado
                                 <p-columnFilter field="status" matchMode="in" display="menu" [showMatchModes]="false" [showOperator]="false" [showAddButton]="false">
                                     <ng-template pTemplate="filter" let-value let-filter="filterCallback">
-                                        <p-multiSelect [ngModel]="value" [options]="statuses" placeholder="Todos" (onChange)="filter($event.value)" optionLabel="label" optionValue="value" appendTo="body">
+                                        <p-multiSelect [ngModel]="value" [options]="statuses" placeholder="Todos" (onChange)="filter($event.value)" optionLabel="label" optionValue="value" appendTo="self">
                                             <ng-template let-option pTemplate="item">
                                                 <div class="inline-block vertical-align-middle">
                                                     <p-tag [value]="option.label" [severity]="getSeverity(option.value)"></p-tag>

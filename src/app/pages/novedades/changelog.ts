@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
         date: '2026-12-29',
         title: 'Arreglos de mantenimiento',
         changes: [
+            { kind: 'correccion', text: 'En la tabla de Servicios, los filtros de Clientes, Choferes y Estado se cerraban al querer escribir en el buscador.' },
             { kind: 'correccion', text: 'En Noticias, los precios de los combustibles vuelven a actualizarse solos: la Secretaría de Energía había cambiado la dirección del archivo.' },
             { kind: 'seguridad', text: 'Los formularios de cotización y contacto de la página limitan cuántos mensajes seguidos puede mandar una misma persona, para frenar el spam.' },
             { kind: 'mejora', text: 'Se actualizó la librería que envía los mails.' }
