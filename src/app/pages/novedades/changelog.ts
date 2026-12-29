@@ -25,6 +25,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.18.1',
+        date: '2026-12-29',
+        title: 'Arreglos de mantenimiento',
+        changes: [
+            { kind: 'correccion', text: 'En Noticias, los precios de los combustibles vuelven a actualizarse solos: la Secretaría de Energía había cambiado la dirección del archivo.' },
+            { kind: 'seguridad', text: 'Los formularios de cotización y contacto de la página limitan cuántos mensajes seguidos puede mandar una misma persona, para frenar el spam.' },
+            { kind: 'mejora', text: 'Se actualizó la librería que envía los mails.' }
+        ]
+    },
+    {
         version: '2.18.0',
         date: '2026-12-29',
         title: 'Pantallas actualizadas y calendarios en castellano',

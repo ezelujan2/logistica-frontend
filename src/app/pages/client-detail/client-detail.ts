@@ -187,7 +187,7 @@ const HISTORY_MONTHS = 12;
                 <div class="flex flex-col gap-2">
                     <label for="c_name">Nombre</label>
                     <input pInputText id="c_name" [(ngModel)]="contact.name" autofocus />
-                    <small class="p-error" *ngIf="contactSubmitted && !contact.name?.trim()">El nombre es obligatorio.</small>
+                    <small class="p-error" *ngIf="contactSubmitted && !contact.name.trim()">El nombre es obligatorio.</small>
                 </div>
                 <div class="flex flex-col gap-2">
                     <label for="c_role">Cargo o área</label>
