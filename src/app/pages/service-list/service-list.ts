@@ -30,7 +30,6 @@ import { Vehicle, VehicleService } from '../../service/vehicle.service';
 import { ToastModule } from 'primeng/toast';
 import { MessageService, ConfirmationService, FilterService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { PrimeNG } from 'primeng/config';
 import { TooltipModule } from 'primeng/tooltip';
 import { PanelModule } from 'primeng/panel';
 import { DividerModule } from 'primeng/divider';
@@ -1465,7 +1464,6 @@ export class ServiceList implements OnInit {
         private invoiceService: InvoiceService, // Injected
         private voucherService: VoucherService,
         private surveyService: SurveyService,
-        private primeng: PrimeNG,
         public authService: AuthService,
         private fileService: FileService,
         private agendaService: AgendaService,
@@ -1632,48 +1630,6 @@ export class ServiceList implements OnInit {
     }
 
     ngOnInit() {
-        // Spanish Localization for PrimeNG
-        this.primeng.setTranslation({
-            startsWith: 'Comienza con',
-            contains: 'Contiene',
-            notContains: 'No contiene',
-            endsWith: 'Termina con',
-            equals: 'Igual a',
-            notEquals: 'No igual a',
-            noFilter: 'Sin filtro',
-            lt: 'Menor que',
-            lte: 'Menor o igual a',
-            gt: 'Mayor que',
-            gte: 'Mayor o igual a',
-            is: 'Es',
-            isNot: 'No es',
-            before: 'Antes',
-            after: 'Después',
-            dateIs: 'Fecha es',
-            dateIsNot: 'Fecha no es',
-            dateBefore: 'Fecha antes',
-            dateAfter: 'Fecha después',
-            clear: 'Limpiar',
-            apply: 'Aplicar',
-            matchAll: 'Coincidir todo',
-            matchAny: 'Coincidir cualquiera',
-            addRule: 'Agregar regla',
-            removeRule: 'Eliminar regla',
-            accept: 'Aceptar',
-            reject: 'Cancelar',
-            choose: 'Elegir',
-            upload: 'Subir',
-            cancel: 'Cancelar',
-            dayNames: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
-            dayNamesShort: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
-            dayNamesMin: ["Do","Lu","Ma","Mi","Ju","Vi","Sa"],
-            monthNames: ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],
-            monthNamesShort: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
-            dateFormat: 'dd/mm/yy',
-            today: 'Hoy',
-            weekHeader: 'Sem'
-        });
-
         this.filterService.register('rangoFechas', inDateRange);
 
         this.route.paramMap.subscribe(params => {

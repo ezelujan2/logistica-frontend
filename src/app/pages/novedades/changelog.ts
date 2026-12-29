@@ -25,6 +25,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.18.0',
+        date: '2026-12-29',
+        title: 'Pantallas actualizadas y calendarios en castellano',
+        changes: [
+            { kind: 'mejora', text: 'Los calendarios, las listas vacías y las confirmaciones de borrado están en castellano en todo el sistema. Antes, en varias pantallas aparecían en inglés.' },
+            { kind: 'correccion', text: 'En el celular, al cargar una nota de crédito o débito, el campo de la fecha se salía de la ventana.' },
+            { kind: 'mejora', text: 'Se actualizó Angular, la base con la que están hechas las pantallas. Todo se usa igual que antes.' }
+        ]
+    },
+    {
         version: '2.17.2',
         date: '2026-12-29',
         title: 'Servidor actualizado',

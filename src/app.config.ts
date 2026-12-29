@@ -9,6 +9,7 @@ import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
 import { appRoutes } from './app.routes';
 import { AuthInterceptor } from './app/service/auth.interceptor';
+import { PRIMENG_ES } from './app/primeng-es';
 
 // Montos y números como se escriben acá: $ 1.234,56.
 registerLocaleData(localeEsAr);
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
         provideAnimationsAsync(),
         { provide: LOCALE_ID, useValue: 'es-AR' },
         { provide: DEFAULT_CURRENCY_CODE, useValue: 'ARS' },
-        providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.app-dark' } } }),
+        providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.app-dark' } }, translation: PRIMENG_ES }),
         // Los errores de las pantallas van a Sentry (si está activo) además de la consola.
         { provide: ErrorHandler, useValue: Sentry.createErrorHandler() },
         {
