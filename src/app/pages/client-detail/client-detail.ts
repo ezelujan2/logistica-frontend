@@ -20,9 +20,10 @@ import { hasInvoicePdf, InvoiceService } from '../../service/invoice.service';
 import { AuthService } from '../../service/auth.service';
 import { IVA_CONDITION_LABELS, SERVICE_STATUS_LABELS, SERVICE_TYPE_LABELS, labelOf } from '../../service/labels';
 import { ClientForm } from '../client-list/client-form';
+import { ClientDocuments } from './client-documents';
 import { ClientStats } from '../client-stats/client-stats';
 
-type Tab = 'resumen' | 'datos' | 'contactos' | 'historial';
+type Tab = 'resumen' | 'datos' | 'contactos' | 'contratos' | 'historial';
 
 /** Cuántos meses hacia atrás muestra la pestaña de servicios y facturas. */
 const HISTORY_MONTHS = 12;
@@ -30,7 +31,7 @@ const HISTORY_MONTHS = 12;
 @Component({
     selector: 'app-client-detail',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, DialogModule, InputTextModule, TextareaModule, SkeletonModule, ToastModule, TooltipModule, ClientForm, ClientStats, MoneyPipe],
+    imports: [CommonModule, FormsModule, RouterModule, ButtonModule, TabsModule, TagModule, TableModule, DialogModule, InputTextModule, TextareaModule, SkeletonModule, ToastModule, TooltipModule, ClientForm, ClientStats, ClientDocuments, MoneyPipe],
     providers: [MessageService],
     template: `
         <p-toast></p-toast>
@@ -66,6 +67,7 @@ const HISTORY_MONTHS = 12;
                     <p-tab *ngIf="canViewStats" value="resumen"><i class="pi pi-chart-bar mr-2"></i>Resumen</p-tab>
                     <p-tab value="datos"><i class="pi pi-id-card mr-2"></i>Datos</p-tab>
                     <p-tab value="contactos"><i class="pi pi-users mr-2"></i>Contactos <span class="text-muted-color ml-1">({{ client.contacts?.length ?? 0 }})</span></p-tab>
+                    <p-tab value="contratos"><i class="pi pi-file mr-2"></i>Contratos <span *ngIf="documentsCount !== null" class="text-muted-color ml-1">({{ documentsCount }})</span></p-tab>
                     <p-tab value="historial"><i class="pi pi-list mr-2"></i>Servicios y facturas</p-tab>
                 </p-tablist>
                 <p-tabpanels>
@@ -110,6 +112,10 @@ const HISTORY_MONTHS = 12;
                             </div>
                         </div>
                         <div *ngIf="!client.contacts?.length" class="text-center text-muted-color py-10">Todavía no hay contactos cargados.</div>
+                    </p-tabpanel>
+
+                    <p-tabpanel value="contratos">
+                        <app-client-documents *ngIf="tab === 'contratos'" [clientId]="client.id!" (countChange)="documentsCount = $event" />
                     </p-tabpanel>
 
                     <p-tabpanel value="historial">
@@ -221,6 +227,8 @@ export class ClientDetail implements OnInit {
     contactSubmitted = false;
     contact: ClientContact = { name: '' };
 
+    documentsCount: number | null = null;
+
     readonly historyMonths = HISTORY_MONTHS;
     historyLoaded = false;
     services: any[] = [];
@@ -243,7 +251,7 @@ export class ClientDetail implements OnInit {
 
     async ngOnInit() {
         const requested = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
-        const tabs: Tab[] = ['datos', 'contactos', 'historial', ...(this.canViewStats ? (['resumen'] as Tab[]) : [])];
+        const tabs: Tab[] = ['datos', 'contactos', 'contratos', 'historial', ...(this.canViewStats ? (['resumen'] as Tab[]) : [])];
         this.tab = requested && tabs.includes(requested) ? requested : this.canViewStats ? 'resumen' : 'datos';
         try {
             this.client = await this.clientService.getClient(Number(this.route.snapshot.paramMap.get('id')));

@@ -532,12 +532,24 @@ Estas pantallas guardan los datos que se usan al cargar servicios. "Nuevo" da de
 | Días normales hasta facturar / hasta que paga | Con estos plazos el sistema detecta servicios estancados o cobros vencidos |
 | Notas | Información interna |
 
-La ficha del cliente tiene cuatro pestañas:
+La ficha del cliente tiene cinco pestañas:
 
 - **Resumen** (sólo ADMIN y DIRECTOR): sus números, como en Estadísticas.
 - **Datos**: los campos de la tabla; "Guardar" para confirmar.
 - **Contactos**: las personas de la empresa a las que se les escribe (quién compra, quién paga), con cargo, teléfono, email y comentarios (por ejemplo "Recibe las facturas"). Botones para escribirles por WhatsApp o email.
+- **Contratos**: los contratos y otros archivos del cliente, con su vigencia.
 - **Servicios y facturas**: sus servicios del último año y todas sus facturas y notas, con el PDF.
+
+### Contratos de un cliente
+
+1. Abrí la ficha del cliente, pestaña "Contratos", y tocá "Subir contrato".
+2. Elegí el archivo: PDF, Word o imagen (JPG, PNG), hasta 20 MB.
+3. Poné un nombre y, si tiene, las fechas "Desde" y "Hasta". Sin "Hasta", queda como vigente sin vencimiento.
+4. Tocá "Guardar".
+
+Cada contrato muestra su estado: Vigente, Vence pronto (faltan 30 días o menos), Vencido o Todavía no empezó. Tocá el nombre para abrirlo; los Word se descargan. Con el lápiz se cambian el nombre, las fechas y las notas. Para cambiar el archivo, subí el nuevo y eliminá el anterior.
+
+En el listado de Clientes, el ícono de la hoja aparece en los que tienen contratos y lleva directo a ellos. El sistema no manda avisos cuando un contrato está por vencer.
 
 > **En desarrollo:** se le pidió al encargado de sistemas que la pantalla Clientes muestre la categoría de cada cliente y sume un tracker de referidos.
 

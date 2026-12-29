@@ -52,6 +52,7 @@ import { ClientForm } from './client-form';
                         <td class="break-all">{{ client.email }}</td>
                         <td class="m-actions whitespace-nowrap">
                             <p-button icon="pi pi-id-card" [rounded]="true" [text]="true" pTooltip="Abrir la ficha" [routerLink]="['/app/clients', client.id]" />
+                            <p-button *ngIf="client.documentsCount" icon="pi pi-file" [rounded]="true" [text]="true" pTooltip="Ver contratos" ariaLabel="Ver contratos" [routerLink]="['/app/clients', client.id]" [queryParams]="{ tab: 'contratos' }" />
                             <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" (click)="deleteClient(client)" />
                         </td>
                     </tr>

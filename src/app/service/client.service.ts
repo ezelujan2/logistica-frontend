@@ -29,6 +29,8 @@ export interface Client {
     default_waiting_hour_price?: number;
     default_extra_km_price?: number;
     contacts?: ClientContact[];
+    /** Sólo en el listado: cuántos contratos tiene cargados. */
+    documentsCount?: number;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -43,6 +45,19 @@ export interface ClientContact {
     /** Texto libre, ej. "Recibe las facturas". */
     comments?: string | null;
 }
+
+/** Un contrato u otro archivo del cliente. Las fechas son AAAA-MM-DD (llegan con hora en cero UTC). */
+export interface ClientDocument {
+    id: number;
+    name: string;
+    file: string;
+    originalName: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    notes?: string | null;
+    createdAt: string;
+}
+export type ClientDocumentData = Pick<ClientDocument, 'name' | 'startDate' | 'endDate' | 'notes'>;
 
 /** Link de WhatsApp para un teléfono argentino: 0341 15-555-1234 → 5493415551234. */
 export function whatsappLink(phone: string | null | undefined): string | null {
@@ -90,6 +105,25 @@ export class ClientService {
         return contact.id
             ? await firstValueFrom(this.http.put<ClientContact>(`${this.apiUrl}/${clientId}/contacts/${contact.id}`, contact))
             : await firstValueFrom(this.http.post<ClientContact>(`${this.apiUrl}/${clientId}/contacts`, contact));
+    }
+
+    async getDocuments(clientId: number): Promise<ClientDocument[]> {
+        return await firstValueFrom(this.http.get<ClientDocument[]>(`${this.apiUrl}/${clientId}/documents`));
+    }
+
+    async addDocument(clientId: number, file: File, data: ClientDocumentData): Promise<ClientDocument> {
+        const body = new FormData();
+        for (const [key, value] of Object.entries(data)) if (value) body.append(key, value);
+        body.append('file', file);
+        return await firstValueFrom(this.http.post<ClientDocument>(`${this.apiUrl}/${clientId}/documents`, body));
+    }
+
+    async updateDocument(clientId: number, id: number, data: ClientDocumentData): Promise<ClientDocument> {
+        return await firstValueFrom(this.http.put<ClientDocument>(`${this.apiUrl}/${clientId}/documents/${id}`, data));
+    }
+
+    async deleteDocument(clientId: number, id: number): Promise<void> {
+        await firstValueFrom(this.http.delete(`${this.apiUrl}/${clientId}/documents/${id}`));
     }
 
     async deleteContact(clientId: number, contactId: number): Promise<void> {

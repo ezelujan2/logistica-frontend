@@ -32,6 +32,17 @@ export class FileService {
     }
   }
 
+  /** Lo baja con el nombre indicado (el navegador no puede mostrar, por ejemplo, un Word). */
+  async download(kind: FileKind, name: string, saveAs: string): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(this.apiUrl, { params: { kind, name }, responseType: 'blob' }));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = saveAs;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
   /** Nombre del archivo a partir de una URL guardada (/api/uploads/x.jpg, http://.../REP-0001.pdf, ...). */
   fileName(url: string): string {
     return url.split('?')[0].split('/').pop() ?? '';

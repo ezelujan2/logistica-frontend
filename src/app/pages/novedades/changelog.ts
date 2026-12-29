@@ -25,6 +25,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.17.0',
+        date: '2026-12-29',
+        title: 'Contratos en la ficha del cliente',
+        changes: [
+            { kind: 'nuevo', text: 'La ficha de cada cliente tiene una pestaña "Contratos" para subir archivos (PDF, Word o imagen) con sus fechas. Muestra cuáles están vigentes, cuáles vencen pronto y cuáles vencieron.' },
+            { kind: 'nuevo', text: 'En el listado de Clientes, los que tienen contratos cargados muestran un ícono que lleva directo a ellos.' }
+        ]
+    },
+    {
         version: '2.16.0',
         date: '2026-12-29',
         title: 'Estadísticas con y sin factura',
