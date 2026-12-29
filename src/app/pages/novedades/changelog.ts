@@ -25,6 +25,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.17.2',
+        date: '2026-12-29',
+        title: 'Servidor actualizado',
+        changes: [{ kind: 'mejora', text: 'El sistema pasó a una versión más nueva de Node, el motor que lo hace funcionar, con soporte hasta 2028. No cambia nada en las pantallas.' }]
+    },
+    {
         version: '2.17.1',
         date: '2026-12-29',
         title: 'Actualización de seguridad',
