@@ -101,11 +101,21 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     class="w-full sm:w-40 animate-fadein">
                  </p-select>
 
+                 <p-select
+                    [options]="billingOptions"
+                    [(ngModel)]="selectedBilling"
+                    (onChange)="onFilterChange()"
+                    ariaLabel="Facturación"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full sm:w-52">
+                 </p-select>
+
                  <p-multiSelect
                     [options]="serviceTypeOptions"
                     [(ngModel)]="selectedServiceTypes"
                     (onChange)="onFilterChange()"
-                    defaultLabel="Tipos de Servicio"
+                    placeholder="Tipos de servicio"
                     optionLabel="label"
                     optionValue="value"
                     class="w-full sm:w-48">
@@ -115,7 +125,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     [options]="vehicleOptions"
                     [(ngModel)]="selectedVehicleIds"
                     (onChange)="onFilterChange()"
-                    defaultLabel="Autos"
+                    placeholder="Autos"
                     optionLabel="label"
                     optionValue="value"
                     [filter]="true"
@@ -134,6 +144,11 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                  </p-button>
             </div>
         </div>
+
+        <p *ngIf="hayFiltros" class="m-0 text-sm text-muted-color">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            Con filtros, los gastos son sólo los cargados a un servicio. Los generales (seguro, patente, etc.) no se restan, así que la ganancia se ve más alta.
+        </p>
 
         <!-- Cuentas por Cobrar Alert Board -->
         <div *ngIf="receivablesStats?.pendingCount > 0" class="flex flex-col md:flex-row items-center justify-between p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl mb-2 animate-fadein">
@@ -222,7 +237,7 @@ import { EXPENSE_TYPE_LABELS, SERVICE_TYPE_LABELS, labelOf, optionsOf } from '..
                     <i class="pi pi-info-circle text-gray-400 cursor-pointer" pTooltip="Monto total adeudado por los clientes (Cuentas por Cobrar)." tooltipPosition="top"></i>
                 </div>
                 <span class="text-3xl font-bold text-cyan-600 dark:text-cyan-400">{{ receivablesStats?.totalPendingAmount || 0 | currency:'ARS' }}</span>
-                <span class="text-xs text-gray-500 mt-2">{{ receivablesStats?.pendingCount || 0 }} servicios facturados esperando pago</span>
+                <span class="text-xs text-gray-500 mt-2">{{ receivablesStats?.pendingCount || 0 }} servicios esperando pago</span>
                 <span *ngIf="receivablesStats?.administrativePendingCount > 0" class="text-xs mt-2 pt-2 border-t border-surface-200 dark:border-surface-700 text-amber-700 dark:text-amber-500">
                     <i class="pi pi-exclamation-circle"></i>
                     {{ receivablesStats.administrativePendingAmount | currency:'ARS' }} en {{ receivablesStats.administrativePendingCount }} servicios con trámite pendiente (detalles o facturación)
@@ -506,6 +521,22 @@ export class StatisticsComponent implements OnInit {
       { label: 'Octubre', value: 10 }, { label: 'Noviembre', value: 11 }, { label: 'Diciembre', value: 12 }
   ];
 
+  // '' = todo. Lo que va sin factura es el tipo de facturación INFORMAL.
+  selectedBilling = '';
+  billingOptions = [
+      { label: 'Con y sin factura', value: '' },
+      { label: 'Con factura', value: 'INVOICED' },
+      { label: 'Sin factura', value: 'NOT_INVOICED' }
+  ];
+
+  get hayFiltros(): boolean {
+      return !!(this.selectedBilling || this.selectedServiceTypes.length || this.selectedVehicleIds.length);
+  }
+
+  private get billingLabel(): string {
+      return this.billingOptions.find((o) => o.value === this.selectedBilling)!.label;
+  }
+
   selectedServiceTypes: string[] = [];
   serviceTypeOptions = optionsOf(SERVICE_TYPE_LABELS);
 
@@ -524,7 +555,7 @@ export class StatisticsComponent implements OnInit {
 
   private readonly detalleConfig: Record<string, { titulo: string; sumar: string; columnas: { campo: string; titulo: string; tipo?: 'money' | 'date' | 'num' }[] }> = {
       services: {
-          titulo: 'Servicios facturados',
+          titulo: 'Servicios del período',
           sumar: 'total',
           columnas: [
               { campo: 'fecha', titulo: 'Fecha', tipo: 'date' },
@@ -598,14 +629,14 @@ export class StatisticsComponent implements OnInit {
 
       this.detalleMetrica = metrica;
       this.detalleColumnas = config.columnas;
-      this.detalleTitulo = `${config.titulo} — ${this.descripcionDelPeriodo()}`;
+      this.detalleTitulo = `${config.titulo} — ${this.descripcionDelPeriodo()}${this.selectedBilling ? ` · ${this.billingLabel}` : ''}`;
       this.detalleFilas = [];
       this.detalleVisible = true;
       this.detalleCargando = true;
 
       try {
           const month = this.viewMode === 'monthly' ? this.selectedMonth : undefined;
-          const res = await this.statsService.getBreakdown(metrica, this.selectedYear, month, this.selectedServiceTypes, this.selectedVehicleIds);
+          const res = await this.statsService.getBreakdown(metrica, this.selectedYear, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling);
           this.detalleFilas = res.rows ?? [];
       } catch (e) {
           console.error('Error cargando el detalle', e);
@@ -680,15 +711,15 @@ export class StatisticsComponent implements OnInit {
         const month = this.viewMode === 'monthly' ? this.selectedMonth : undefined;
 
         const [general, drivers, clients, monthly, vehicles, expenses, receivables, serviceTypes, previousMonthly] = await Promise.all([
-            this.statsService.getGeneralStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getDriverStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getClientStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getMonthlyStats(year, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getVehicleStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getExpenseStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getReceivablesStats(),
-            this.statsService.getServiceTypeStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds),
-            this.statsService.getMonthlyStats(year - 1, this.selectedServiceTypes, this.selectedVehicleIds)
+            this.statsService.getGeneralStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getDriverStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getClientStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getMonthlyStats(year, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getVehicleStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getExpenseStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getReceivablesStats(this.selectedBilling),
+            this.statsService.getServiceTypeStats(year, month, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling),
+            this.statsService.getMonthlyStats(year - 1, this.selectedServiceTypes, this.selectedVehicleIds, this.selectedBilling)
         ]);
 
         this.generalStats = general;
@@ -734,6 +765,7 @@ export class StatisticsComponent implements OnInit {
                   nombre: 'Resumen',
                   filas: [
                       { Concepto: 'Período', Valor: periodo },
+                      { Concepto: 'Facturación', Valor: this.billingLabel },
                       { Concepto: 'Tipos de servicio', Valor: tiposElegidos },
                       { Concepto: 'Autos', Valor: autosElegidos },
                       { Concepto: 'Facturación total', Valor: Number(g.totalRevenue ?? 0) },

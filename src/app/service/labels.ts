@@ -31,7 +31,7 @@ export const SERVICE_TYPE_LABELS: Record<string, string> = {
 export const BILLING_TYPE_LABELS: Record<string, string> = {
     OFFICIAL_A: 'Factura A/B',
     MONOTRIBUTO: 'Monotributo',
-    INFORMAL: 'Informal'
+    INFORMAL: 'Sin factura'
 };
 
 export const EXPENSE_TYPE_LABELS: Record<string, string> = {

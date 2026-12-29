@@ -25,6 +25,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.16.0',
+        date: '2026-12-29',
+        title: 'Estadísticas con y sin factura',
+        changes: [
+            { kind: 'nuevo', text: 'En Estadísticas hay un filtro para ver sólo lo que va con factura, sólo lo que va sin factura, o todo junto. Cambia las tarjetas, los gráficos, los rankings, lo pendiente de cobro, los detalles y el Excel.' },
+            { kind: 'correccion', text: 'En las liquidaciones aparecían gastos de los servicios que no había pagado el chofer, y al editarlas se sumaban al total. Ahora sólo van los marcados "Abonado por el chofer" y los que agregás a mano.' },
+            { kind: 'mejora', text: 'El tipo de facturación "Informal" ahora se llama "Sin factura" en todo el sistema. Los servicios ya cargados no cambian.' },
+            { kind: 'correccion', text: 'En Estadísticas, los filtros de tipo de servicio y de autos aparecían en blanco: ahora dicen qué son.' },
+            { kind: 'mejora', text: 'Cuando hay un filtro puesto, Estadísticas aclara que los gastos generales no se restan de la ganancia.' }
+        ]
+    },
+    {
         version: '2.15.0',
         date: '2026-12-27',
         title: 'Servicios en dólares: chofer en pesos y reembolsos en USD',

@@ -113,7 +113,7 @@ Un servicio se carga desde cualquier lista de Servicios con "Nuevo Servicio". El
 
 1. Andá a Servicios › General (o cualquier lista de servicios) y tocá "Nuevo Servicio".
 2. Completá "Fecha Inicio" y "Fecha Fin".
-3. Elegí el "Tipo de Servicio" y el "Tipo de Facturación": factura A, monotributo o informal (sin factura).
+3. Elegí el "Tipo de Servicio" y el "Tipo de Facturación": factura A, monotributo o sin factura.
 4. En "Tarifa a Aplicar" elegí la tarifa: carga los precios por km y por hora del cliente y del chofer. Podés ajustarlos a mano en "Precios Cliente" y "Precios Chofer".
 5. Elegí el cliente en "Clientes", el chofer en "Chofer" (si van dos, sección "Dos choferes") y el auto en "Autos". Si el auto o el chofer no están disponibles en ese horario (taller, un día que el chofer no puede, un documento vencido), aparece un aviso amarillo debajo; podés guardar igual (sección 13).
 6. Completá "Origen" y "Destino". Si el cliente pidió un tipo de auto, indicalo en "Tipo de Vehículo (para Voucher)".
@@ -261,7 +261,7 @@ Un reporte junta los servicios de un cliente en un PDF para enviarle el detalle 
 5. Tocá "Generar Reporte". El reporte recibe su código (por ejemplo REP-0042) y se genera el PDF.
 6. Abrí el PDF con el ícono azul de cualquiera de sus servicios y enviáselo al cliente.
 
-Después de armarlo, los servicios a facturar pasan a A Facturar y los informales a Pendiente Pago.
+Después de armarlo, los servicios a facturar pasan a A Facturar y los que van sin factura a Pendiente Pago.
 
 ### El sistema no deja armar el reporte si…
 
@@ -270,7 +270,7 @@ Después de armarlo, los servicios a facturar pasan a A Facturar y los informale
 - Algún servicio ya está en otro reporte.
 - Algún servicio está pagado, cancelado o todavía en Creado.
 
-El mensaje indica qué servicio es el problema. Si mezclás servicios a facturar con informales, el sistema pide que confirmes, porque suele ser un error de selección.
+El mensaje indica qué servicio es el problema. Si mezclás servicios a facturar con otros sin factura, el sistema pide que confirmes, porque suele ser un error de selección.
 
 ### Corregir un reporte
 
@@ -311,7 +311,7 @@ En Clientes, cada cliente al que se le factura necesita:
 | Responsable Inscripto marcado como "Empresa del registro de FCE", cuando el total llega al monto mínimo de ARCA | Factura de Crédito Electrónica A (FCE) |
 | Exento o Consumidor Final | Factura B: mismo precio, con el IVA incluido sin discriminar (en el reporte también) |
 
-El sistema no deja emitir una letra que no corresponda y explica por qué. Los servicios informales no se facturan.
+El sistema no deja emitir una letra que no corresponda y explica por qué. Los servicios marcados "Sin factura" no se facturan.
 
 ### Emitir una factura en ARCA
 
@@ -663,7 +663,7 @@ En unos segundos aparecen sus servicios. Si un servicio cambia de chofer, pasa d
 
 ## 14. Estadísticas
 
-La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánto se gastó y cuánto quedó, con filtros por año, mes, tipo de servicio y auto. Todo se puede bajar con el botón "Excel".
+La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánto se gastó y cuánto quedó, con filtros por año, mes, facturación, tipo de servicio y auto. Todo se puede bajar con el botón "Excel".
 
 | Bloque | Qué muestra |
 | --- | --- |
@@ -678,6 +678,15 @@ La pantalla Estadísticas (ADMIN y DIRECTOR) muestra cuánto se facturó, cuánt
 | Resumen de Gastos | Gastos por tipo |
 | En dólares | Sólo si hubo servicios en USD: lo cobrado, lo pendiente de cobro y lo que va a los choferes, en dólares y en pesos. No suma en ningún otro número |
 | Kilómetros por mes | Los km de cada mes del año elegido al lado de los del año anterior, con los mismos filtros. Arriba dice cuántos km van en el año contra los mismos meses del año pasado; al pasar el mouse por un mes, la diferencia de ese mes. "Ver tabla" muestra los números |
+
+### Ver lo que va con factura y sin factura
+
+Arriba, elegí "Con factura" (factura A y monotributo), "Sin factura" o "Con y sin factura" (todo junto). Cambia toda la pantalla, los detalles y el Excel.
+
+- **IVA:** es entero de lo que va con factura. En "Sin factura" es cero.
+- **Gastos:** con cualquier filtro se restan sólo los cargados a un servicio. Los generales (seguro, patente, etc.) quedan afuera, así que la ganancia se ve más alta y las dos partes juntas no dan la Ganancia Neta total.
+- **Viaje con varios clientes, unos con factura y otros sin:** cada parte suma en su lado. El pago al chofer, los km y los gastos van con el cliente principal.
+- **Dólares:** los servicios en USD no se facturan, así que aparecen en "Sin factura", siempre en su línea aparte.
 
 ### Más detalle
 

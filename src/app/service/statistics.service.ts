@@ -66,60 +66,61 @@ export class StatisticsService {
 
   constructor(private http: HttpClient) {}
 
-  private buildParams(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
+  private buildParams(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
     const params: any = {};
     if (year) params.year = year;
     if (month) params.month = month;
     if (serviceTypes && serviceTypes.length > 0) params.serviceTypes = serviceTypes.join(',');
     if (vehicleIds && vehicleIds.length > 0) params.vehicleIds = vehicleIds.join(',');
+    if (billing) params.billing = billing;
     return params;
   }
 
-  getGeneralStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getGeneralStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any>(`${this.apiUrl}/general`, { params }));
   }
 
-  getDriverStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getDriverStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any[]>(`${this.apiUrl}/drivers`, { params }));
   }
 
-  getClientStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getClientStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any[]>(`${this.apiUrl}/clients`, { params }));
   }
 
-  getMonthlyStats(year?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, undefined, serviceTypes, vehicleIds);
+  getMonthlyStats(year?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, undefined, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any[]>(`${this.apiUrl}/monthly`, { params }));
   }
 
-  getExpenseStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getExpenseStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any[]>(`${this.apiUrl}/expenses`, { params }));
   }
 
-  getVehicleStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getVehicleStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(this.http.get<any[]>(`${this.apiUrl}/vehicles`, { params }));
   }
 
-  getServiceTypeStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = this.buildParams(year, month, serviceTypes, vehicleIds);
+  getServiceTypeStats(year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = this.buildParams(year, month, serviceTypes, vehicleIds, billing);
     return firstValueFrom(
       this.http.get<{ type: string; count: number; amount: number; percentage: number }[]>(`${this.apiUrl}/service-types`, { params })
     );
   }
 
   /** Registros que componen un KPI del dashboard, para poder auditarlo. */
-  getBreakdown(metric: string, year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[]) {
-    const params = { ...this.buildParams(year, month, serviceTypes, vehicleIds), metric };
+  getBreakdown(metric: string, year?: number, month?: number, serviceTypes?: string[], vehicleIds?: number[], billing?: string) {
+    const params = { ...this.buildParams(year, month, serviceTypes, vehicleIds, billing), metric };
     return firstValueFrom(this.http.get<{ metric: string; rows: any[] }>(`${this.apiUrl}/breakdown`, { params }));
   }
 
-  getReceivablesStats() {
-    return firstValueFrom(this.http.get<any>(`${this.apiUrl}/receivables`));
+  getReceivablesStats(billing?: string) {
+    return firstValueFrom(this.http.get<any>(`${this.apiUrl}/receivables`, { params: this.buildParams(undefined, undefined, undefined, undefined, billing) }));
   }
 
   getVehicleDetailStats(vehicleId: number) {

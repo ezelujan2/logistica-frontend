@@ -270,7 +270,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
                                         <div><div class="text-xs text-gray-500">Auto</div>{{ s.vehiclePlates || '—' }}</div>
                                         <div><div class="text-xs text-gray-500">Reporte</div>{{ s.groupCode || 'Sin reporte' }}</div>
                                         <div><div class="text-xs text-gray-500">Orden de compra</div>{{ s.purchaseOrder || '—' }}</div>
-                                        <div><div class="text-xs text-gray-500">Factura</div>{{ s.invoiceNumber || 'Sin factura' }}</div>
+                                        <div><div class="text-xs text-gray-500">Factura</div>{{ s.invoiceNumber || 'No emitida' }}</div>
                                         <div><div class="text-xs text-gray-500">Total</div>{{ s.currency === 'USD' ? 'USD ' + money(s.totalAmount).slice(1) : money(s.totalAmount) }}</div>
                                         <div *ngIf="s.details" class="col-span-2 md:col-span-4"><div class="text-xs text-gray-500">Detalles</div><span class="whitespace-pre-line">{{ s.details }}</span></div>
                                         <div *ngIf="s.notes" class="col-span-2 md:col-span-4"><div class="text-xs text-gray-500">Notas</div><span class="whitespace-pre-line">{{ s.notes }}</span></div>

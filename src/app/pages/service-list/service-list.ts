@@ -1441,7 +1441,7 @@ export class ServiceList implements OnInit {
     billingTypes = [
         { label: 'Factura A/B', value: 'OFFICIAL_A' },
         { label: 'Monotributo', value: 'MONOTRIBUTO' },
-        { label: 'Informal', value: 'INFORMAL' }
+        { label: 'Sin factura', value: 'INFORMAL' }
     ];
 
     expenseTypes = optionsOf(EXPENSE_TYPE_LABELS);
@@ -3134,7 +3134,7 @@ export class ServiceList implements OnInit {
         if (informalCount > 0 && invoiceableCount > 0) {
              this.confirmationService.confirm({
                  header: 'Tipos de facturación mezclados',
-                 message: `Estás por generar un reporte con <b>${invoiceableCount}</b> servicio(s) a facturar y <b>${informalCount}</b> servicio(s) informal(es) mezclados.<br>Esto suele ser un error de selección.<br><br>¿Confirmás que es correcto?`,
+                 message: `Estás por generar un reporte con <b>${invoiceableCount}</b> servicio(s) a facturar y <b>${informalCount}</b> servicio(s) sin factura mezclados.<br>Esto suele ser un error de selección.<br><br>¿Confirmás que es correcto?`,
                  icon: 'pi pi-exclamation-triangle',
                  acceptLabel: 'Sí, continuar',
                  rejectLabel: 'Cancelar',

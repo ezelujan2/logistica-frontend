@@ -388,8 +388,8 @@ export class SettlementList implements OnInit {
                      ...data.expenses.map((e: any) => ({ ...e, selected: false }))
                 ];
 
-                // Ad-hoc Expenses (Reimbursable / Non-Driver)
-                this.addedExpenses = settlement.expenses.filter((e: any) => !e.isDriverExpense).map((e: any) => ({ ...e }));
+                // Gastos sueltos agregados a mano. Los de un servicio que pagó la empresa no son del chofer.
+                this.addedExpenses = settlement.expenses.filter((e: any) => !e.isDriverExpense && !e.serviceId).map((e: any) => ({ ...e }));
 
                 this.selectAllServices = this.pendingServices.length > 0 && this.pendingServices.every(s => s.selected);
                 this.selectAllAdvances = this.pendingAdvances.length > 0 && this.pendingAdvances.every(a => a.selected);
