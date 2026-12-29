@@ -25,6 +25,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
     {
+        version: '2.17.1',
+        date: '2026-12-29',
+        title: 'Actualización de seguridad',
+        changes: [{ kind: 'mejora', text: 'Se actualizaron las librerías que usa el sistema, con sus arreglos de seguridad. No cambia nada en las pantallas.' }]
+    },
+    {
         version: '2.17.0',
         date: '2026-12-29',
         title: 'Contratos en la ficha del cliente',
